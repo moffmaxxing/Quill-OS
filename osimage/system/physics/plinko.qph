@@ -1,0 +1,69 @@
+qph: 1
+name: Plinko
+about: Balls fall through the pegs.
+by: Quill OS
+gravity: 0 -9.8
+view: 0 6 16
+
+body floor: box size 16 1 at 0 -0.5 static colour f
+body left: box size 1 16 at -7.5 7.5 static colour f
+body right: box size 1 16 at 7.5 7.5 static colour f
+body peg1: circle r 0.15 at -6.00 3.00 static colour f
+body peg2: circle r 0.15 at -4.00 3.00 static colour f
+body peg3: circle r 0.15 at -2.00 3.00 static colour f
+body peg4: circle r 0.15 at 0.00 3.00 static colour f
+body peg5: circle r 0.15 at 2.00 3.00 static colour f
+body peg6: circle r 0.15 at 4.00 3.00 static colour f
+body peg7: circle r 0.15 at 6.00 3.00 static colour f
+body peg8: circle r 0.15 at -5.00 4.30 static colour f
+body peg9: circle r 0.15 at -3.00 4.30 static colour f
+body peg10: circle r 0.15 at -1.00 4.30 static colour f
+body peg11: circle r 0.15 at 1.00 4.30 static colour f
+body peg12: circle r 0.15 at 3.00 4.30 static colour f
+body peg13: circle r 0.15 at 5.00 4.30 static colour f
+body peg14: circle r 0.15 at -6.00 5.60 static colour f
+body peg15: circle r 0.15 at -4.00 5.60 static colour f
+body peg16: circle r 0.15 at -2.00 5.60 static colour f
+body peg17: circle r 0.15 at 0.00 5.60 static colour f
+body peg18: circle r 0.15 at 2.00 5.60 static colour f
+body peg19: circle r 0.15 at 4.00 5.60 static colour f
+body peg20: circle r 0.15 at 6.00 5.60 static colour f
+body peg21: circle r 0.15 at -5.00 6.90 static colour f
+body peg22: circle r 0.15 at -3.00 6.90 static colour f
+body peg23: circle r 0.15 at -1.00 6.90 static colour f
+body peg24: circle r 0.15 at 1.00 6.90 static colour f
+body peg25: circle r 0.15 at 3.00 6.90 static colour f
+body peg26: circle r 0.15 at 5.00 6.90 static colour f
+body peg27: circle r 0.15 at -6.00 8.20 static colour f
+body peg28: circle r 0.15 at -4.00 8.20 static colour f
+body peg29: circle r 0.15 at -2.00 8.20 static colour f
+body peg30: circle r 0.15 at 0.00 8.20 static colour f
+body peg31: circle r 0.15 at 2.00 8.20 static colour f
+body peg32: circle r 0.15 at 4.00 8.20 static colour f
+body peg33: circle r 0.15 at 6.00 8.20 static colour f
+body peg34: circle r 0.15 at -5.00 9.50 static colour f
+body peg35: circle r 0.15 at -3.00 9.50 static colour f
+body peg36: circle r 0.15 at -1.00 9.50 static colour f
+body peg37: circle r 0.15 at 1.00 9.50 static colour f
+body peg38: circle r 0.15 at 3.00 9.50 static colour f
+body peg39: circle r 0.15 at 5.00 9.50 static colour f
+body ball1: circle r 0.3 at -5.00 11.50 bounce 0.4 colour a
+body ball2: circle r 0.3 at -2.60 11.50 bounce 0.4 colour b
+body ball3: circle r 0.3 at -0.20 11.50 bounce 0.4 colour c
+body ball4: circle r 0.3 at 2.20 11.50 bounce 0.4 colour d
+body ball5: circle r 0.3 at 4.60 11.50 bounce 0.4 colour e
+body ball6: circle r 0.3 at -4.70 12.50 bounce 0.4 colour g
+body ball7: circle r 0.3 at -2.30 12.50 bounce 0.4 colour a
+body ball8: circle r 0.3 at 0.10 12.50 bounce 0.4 colour b
+body ball9: circle r 0.3 at 2.50 12.50 bounce 0.4 colour c
+body ball10: circle r 0.3 at 4.90 12.50 bounce 0.4 colour d
+body ball11: circle r 0.3 at -4.40 13.50 bounce 0.4 colour e
+body ball12: circle r 0.3 at -2.00 13.50 bounce 0.4 colour g
+body ball13: circle r 0.3 at 0.40 13.50 bounce 0.4 colour a
+body ball14: circle r 0.3 at 2.80 13.50 bounce 0.4 colour b
+body ball15: circle r 0.3 at 5.20 13.50 bounce 0.4 colour c
+body ball16: circle r 0.3 at -4.10 14.50 bounce 0.4 colour d
+body ball17: circle r 0.3 at -1.70 14.50 bounce 0.4 colour e
+body ball18: circle r 0.3 at 0.70 14.50 bounce 0.4 colour g
+body ball19: circle r 0.3 at 3.10 14.50 bounce 0.4 colour a
+body ball20: circle r 0.3 at 5.50 14.50 bounce 0.4 colour b

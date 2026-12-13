@@ -1,0 +1,25 @@
+qsp: 1
+name: heart
+by: Quill OS
+about: A beating heart.
+size: 9x8
+palette: r=red p=pink d=#880000
+frame: big
+.rr...rr.
+rppr.rrrr
+rprrrrrrr
+rrrrrrrrr
+rrrrrrrrd
+.rrrrrrd.
+..rrrrd..
+...rdd...
+frame: small
+.........
+.rr..rr..
+rpprrrrrr
+rprrrrrrr
+.rrrrrrd.
+..rrrrd..
+...rrd...
+....d....
+anim: beat = big small @ 3

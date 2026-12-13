@@ -1,0 +1,32 @@
+qsp: 1
+name: sun
+by: Quill OS
+about: Drawn only with shapes (a "vector" frame) - open it and press K in the Sprite Editor to see them turn into pixels.
+size: 16x16
+palette: y=yellow o=orange w=white
+frame: day vector
+disc y 8,8 4
+circle o 8,8 4
+line o 8,1 8,3
+line o 8,13 8,15
+line o 1,8 3,8
+line o 13,8 15,8
+line o 3,3 4,4
+line o 12,12 13,13
+line o 3,13 4,12
+line o 12,4 13,3
+dot w 7,7
+dot w 6,8
+frame: glow vector
+disc w 8,8 5
+disc y 8,8 4
+circle o 8,8 5
+line o 8,0 8,2
+line o 8,14 8,15
+line o 0,8 2,8
+line o 14,8 15,8
+line o 2,2 4,4
+line o 12,12 14,14
+line o 2,14 4,12
+line o 12,4 14,2
+anim: shine = day glow @ 2

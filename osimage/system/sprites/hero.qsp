@@ -1,0 +1,46 @@
+qsp: 1
+name: hero
+by: Quill OS
+about: A little walking hero with a cap - three frames and a walk animation.
+size: 8x12
+palette: k=#202020 s=#f0c090 b=blue n=navy g=grey y=gold
+frame: stand
+..bbbb..
+.bbbbbb.
+.kkkkkk.
+.ssssss.
+.sksskss
+.ssssss.
+..nnnn..
+.nnnnnn.
+.sngnns.
+..nnnn..
+..n..n..
+.kk..kk.
+frame: walk1
+..bbbb..
+.bbbbbb.
+.kkkkkk.
+.ssssss.
+.sksskss
+.ssssss.
+..nnnn..
+.nnnnnn.
+.sngnns.
+..nnnn..
+.nn...n.
+.kk...kk
+frame: walk2
+..bbbb..
+.bbbbbb.
+.kkkkkk.
+.ssssss.
+.sksskss
+.ssssss.
+..nnnn..
+.nnnnnn.
+.sngnns.
+..nnnn..
+..n..nn.
+.kk.kk..
+anim: walk = walk1 stand walk2 stand @ 6

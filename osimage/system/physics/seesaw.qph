@@ -1,0 +1,13 @@
+qph: 1
+name: Seesaw
+about: Balance the plank, then drop things on it.
+by: Quill OS
+gravity: 0 -9.8
+view: 0 3 16
+
+body floor: box size 20 1 at 0 -0.5 static colour f
+body plank: box size 8 0.3 at 0 1.4 colour b
+body post: poly points -0.6 0 0.6 0 0 1.25 at 0 0 static colour f
+joint: hinge plank post at 0 1.4
+body weight: circle r 0.45 at -3 2.2 density 2 colour a
+body crate: box size 1 1 at 3.2 6 density 1.5 colour e

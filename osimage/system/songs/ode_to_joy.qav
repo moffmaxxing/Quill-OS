@@ -1,0 +1,27 @@
+qav: 1
+title: Ode to Joy
+by: Ludwig van Beethoven
+about: The theme from the Ninth Symphony, sung with the first verse of the hymn
+tempo: 112
+meter: 4/4
+wave: square
+volume: 80
+staccato: 92
+
+# Notes are capital letters.  q = quarter notes from here on; E:q. is just that one note, dotted.
+# Each lyrics line sits under its notes: one syllable per note, and a trailing - joins syllables.
+o4 q E E F G | G F E D |
+lyrics: Joy- ful joy- ful we a- dore thee
+C C D E | E:q. D:e D:h |
+lyrics: God of glo- ry Lord of love
+
+E E F G | G F E D |
+lyrics: Hearts un- fold like flow'rs be- fore thee
+C C D E | D:q. C:e C:h |
+lyrics: Op- 'ning to the sun a- bove
+
+# the middle part - no words
+D D E C | D E:e F:e E C | D E:e F:e E D | C D G3:h |
+
+# and the tune comes home again
+E E F G | G F E D | C C D E | D:q. C:e C:h |

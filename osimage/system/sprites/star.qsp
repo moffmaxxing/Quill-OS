@@ -1,0 +1,21 @@
+qsp: 1
+name: star
+by: Quill OS
+about: A twinkling star.
+size: 7x6
+palette: y=yellow w=white o=orange
+frame: a
+...y...
+..yyy..
+yyywyyy
+.yyyyy.
+.yy.yy.
+.o...o.
+frame: b
+...w...
+..ywy..
+wwwwwww
+.ywwwy.
+.yy.yy.
+.o...o.
+anim: twinkle = a b @ 4

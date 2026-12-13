@@ -1,0 +1,14 @@
+qph: 1
+name: Pendulums
+about: A single and a double pendulum. Drag the weights with the mouse.
+by: Quill OS
+gravity: 0 -9.8
+view: 0 3 14
+
+body ceil: box size 12 0.4 at 0 7.8 static colour f
+body bob1: circle r 0.5 at 3.5 4.5 colour a
+joint: rod ceil bob1 from 3.5 7.6 to 3.5 4.5
+body mid: circle r 0.35 at -2.5 5.2 colour b
+body tip: circle r 0.45 at -2.5 2.6 colour e
+joint: rod ceil mid from -2.5 7.6 to -2.5 5.2
+joint: rod mid tip from -2.5 5.2 to -2.5 2.6

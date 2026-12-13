@@ -1,0 +1,29 @@
+qav: 1
+title: Are You Sleeping?
+about: A round (Frere Jacques) built from four small sections that are played twice each
+tempo: 112
+meter: 4/4
+wave: sine
+volume: 90
+
+# The arrangement: this is the order the sections are played in.
+play a x2
+play b x2
+play c x2
+play d x2
+
+[a]
+o4 q C D E C |
+lyrics: Are you sleep- ing
+
+[b]
+q E F G:h |
+lyrics: Broth- er John
+
+[c]
+e G A G F q E C |
+lyrics: Morn- ing bells are ring- ing
+
+[d]
+q C G3 C:h |
+lyrics: Ding dang dong

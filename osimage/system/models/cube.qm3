@@ -1,0 +1,20 @@
+qm3: 1
+name: cube
+about: The starting point: a cube.
+by: Quill OS
+palette: a=#5599FF b=#FFAA33
+v -1 -1 -1
+v 1 -1 -1
+v -1 1 -1
+v 1 1 -1
+v -1 -1 1
+v 1 -1 1
+v -1 1 1
+v 1 1 1
+f a 0 1 3 2
+f a 4 6 7 5
+f a 0 2 6 4
+f a 1 5 7 3
+f a 0 4 5 1
+f a 2 3 7 6
+anim: spin = all ry 0 360 @ 6

@@ -1,0 +1,36 @@
+qph: 1
+name: Rope bridge
+about: Planks hinged in a chain; drop the ball on it.
+by: Quill OS
+gravity: 0 -9.8
+view: 0 4 22
+
+body leftpost: box size 1 6 at -8 2 static colour f
+body rightpost: box size 1 6 at 8 2 static colour f
+body plank1: box size 1.210 0.25 at -6.875 4.8 colour b friction 0.8
+joint: hinge leftpost plank1 at -7.500 4.8
+body plank2: box size 1.210 0.25 at -5.625 4.8 colour b friction 0.8
+joint: hinge plank1 plank2 at -6.250 4.8
+body plank3: box size 1.210 0.25 at -4.375 4.8 colour b friction 0.8
+joint: hinge plank2 plank3 at -5.000 4.8
+body plank4: box size 1.210 0.25 at -3.125 4.8 colour b friction 0.8
+joint: hinge plank3 plank4 at -3.750 4.8
+body plank5: box size 1.210 0.25 at -1.875 4.8 colour b friction 0.8
+joint: hinge plank4 plank5 at -2.500 4.8
+body plank6: box size 1.210 0.25 at -0.625 4.8 colour b friction 0.8
+joint: hinge plank5 plank6 at -1.250 4.8
+body plank7: box size 1.210 0.25 at 0.625 4.8 colour b friction 0.8
+joint: hinge plank6 plank7 at 0.000 4.8
+body plank8: box size 1.210 0.25 at 1.875 4.8 colour b friction 0.8
+joint: hinge plank7 plank8 at 1.250 4.8
+body plank9: box size 1.210 0.25 at 3.125 4.8 colour b friction 0.8
+joint: hinge plank8 plank9 at 2.500 4.8
+body plank10: box size 1.210 0.25 at 4.375 4.8 colour b friction 0.8
+joint: hinge plank9 plank10 at 3.750 4.8
+body plank11: box size 1.210 0.25 at 5.625 4.8 colour b friction 0.8
+joint: hinge plank10 plank11 at 5.000 4.8
+body plank12: box size 1.210 0.25 at 6.875 4.8 colour b friction 0.8
+joint: hinge plank11 plank12 at 6.250 4.8
+joint: hinge plank12 rightpost at 7.5 4.8
+body ball: circle r 0.6 at 0 8 density 3 colour a
+body crate: box size 1.2 1.2 at -3 7 colour e

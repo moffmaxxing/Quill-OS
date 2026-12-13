@@ -1,0 +1,25 @@
+qsp: 1
+name: ball
+by: Quill OS
+about: A bouncing ball - two frames that squash and stretch.
+size: 8x8
+palette: r=red w=white d=#aa2222
+frame: round
+..rrrr..
+.rwrrrr.
+rwrrrrrr
+rrrrrrrr
+rrrrrrdr
+rrrrrrdd
+.rrrrdd.
+..rddd..
+frame: squash
+........
+..rrrr..
+.rwrrrrr
+rwrrrrrr
+rrrrrrrr
+rrrrrrdr
+.rrrrddd
+..dddd..
+anim: bounce = round squash @ 4

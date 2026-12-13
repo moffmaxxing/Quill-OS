@@ -1,0 +1,18 @@
+qph: 1
+name: Newtons cradle
+about: Lift the left ball and let go.
+by: Quill OS
+gravity: 0 -9.8
+view: 0 3.5 12
+
+body bar: box size 9 0.3 at 0 7.5 static colour f
+body b1: circle r 0.5 at -4.900 4.745 bounce 1 friction 0 colour a
+joint: rod bar b1 from -2.000 7.35 to -4.900 4.745
+body b2: circle r 0.5 at -1.000 3.500 bounce 1 friction 0 colour e
+joint: rod bar b2 from -1.000 7.35 to -1.000 3.500
+body b3: circle r 0.5 at 0.000 3.500 bounce 1 friction 0 colour e
+joint: rod bar b3 from 0.000 7.35 to 0.000 3.500
+body b4: circle r 0.5 at 1.000 3.500 bounce 1 friction 0 colour e
+joint: rod bar b4 from 1.000 7.35 to 1.000 3.500
+body b5: circle r 0.5 at 2.000 3.500 bounce 1 friction 0 colour e
+joint: rod bar b5 from 2.000 7.35 to 2.000 3.500

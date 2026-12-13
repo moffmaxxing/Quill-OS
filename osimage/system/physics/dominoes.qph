@@ -1,0 +1,25 @@
+qph: 1
+name: Dominoes
+about: Push the first one over.
+by: Quill OS
+gravity: 0 -9.8
+view: 0 2 22
+
+body floor: box size 30 1 at 0 -0.5 static colour f
+body d1: box size 0.3 1.6 at -8.00 0.8 friction 0.5 bounce 0.1 colour a
+body d2: box size 0.3 1.6 at -7.00 0.8 friction 0.5 bounce 0.1 colour b
+body d3: box size 0.3 1.6 at -6.00 0.8 friction 0.5 bounce 0.1 colour c
+body d4: box size 0.3 1.6 at -5.00 0.8 friction 0.5 bounce 0.1 colour d
+body d5: box size 0.3 1.6 at -4.00 0.8 friction 0.5 bounce 0.1 colour e
+body d6: box size 0.3 1.6 at -3.00 0.8 friction 0.5 bounce 0.1 colour a
+body d7: box size 0.3 1.6 at -2.00 0.8 friction 0.5 bounce 0.1 colour b
+body d8: box size 0.3 1.6 at -1.00 0.8 friction 0.5 bounce 0.1 colour c
+body d9: box size 0.3 1.6 at 0.00 0.8 friction 0.5 bounce 0.1 colour d
+body d10: box size 0.3 1.6 at 1.00 0.8 friction 0.5 bounce 0.1 colour e
+body d11: box size 0.3 1.6 at 2.00 0.8 friction 0.5 bounce 0.1 colour a
+body d12: box size 0.3 1.6 at 3.00 0.8 friction 0.5 bounce 0.1 colour b
+body d13: box size 0.3 1.6 at 4.00 0.8 friction 0.5 bounce 0.1 colour c
+body d14: box size 0.3 1.6 at 5.00 0.8 friction 0.5 bounce 0.1 colour d
+body d15: box size 0.3 1.6 at 6.00 0.8 friction 0.5 bounce 0.1 colour e
+body d16: box size 0.3 1.6 at 7.00 0.8 friction 0.5 bounce 0.1 colour a
+body pusher: circle r 0.6 at -10.5 2 vel 6 0 density 3 colour g

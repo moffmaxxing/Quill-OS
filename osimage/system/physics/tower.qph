@@ -1,0 +1,47 @@
+qph: 1
+name: Tower
+about: A pyramid of boxes. Hit it with the wrecking ball.
+by: Quill OS
+gravity: 0 -9.8
+view: 0 4 22
+
+body floor: box size 30 1 at 0 -0.5 static colour f
+body t1: box size 0.96 0.96 at -3.50 0.50 colour a
+body t2: box size 0.96 0.96 at -2.50 0.50 colour b
+body t3: box size 0.96 0.96 at -1.50 0.50 colour c
+body t4: box size 0.96 0.96 at -0.50 0.50 colour d
+body t5: box size 0.96 0.96 at 0.50 0.50 colour e
+body t6: box size 0.96 0.96 at 1.50 0.50 colour a
+body t7: box size 0.96 0.96 at 2.50 0.50 colour g
+body t8: box size 0.96 0.96 at 3.50 0.50 colour h
+body t9: box size 0.96 0.96 at -3.00 1.48 colour b
+body t10: box size 0.96 0.96 at -2.00 1.48 colour c
+body t11: box size 0.96 0.96 at -1.00 1.48 colour d
+body t12: box size 0.96 0.96 at 0.00 1.48 colour e
+body t13: box size 0.96 0.96 at 1.00 1.48 colour a
+body t14: box size 0.96 0.96 at 2.00 1.48 colour g
+body t15: box size 0.96 0.96 at 3.00 1.48 colour h
+body t16: box size 0.96 0.96 at -2.50 2.46 colour c
+body t17: box size 0.96 0.96 at -1.50 2.46 colour d
+body t18: box size 0.96 0.96 at -0.50 2.46 colour e
+body t19: box size 0.96 0.96 at 0.50 2.46 colour a
+body t20: box size 0.96 0.96 at 1.50 2.46 colour g
+body t21: box size 0.96 0.96 at 2.50 2.46 colour h
+body t22: box size 0.96 0.96 at -2.00 3.44 colour d
+body t23: box size 0.96 0.96 at -1.00 3.44 colour e
+body t24: box size 0.96 0.96 at 0.00 3.44 colour a
+body t25: box size 0.96 0.96 at 1.00 3.44 colour g
+body t26: box size 0.96 0.96 at 2.00 3.44 colour h
+body t27: box size 0.96 0.96 at -1.50 4.42 colour e
+body t28: box size 0.96 0.96 at -0.50 4.42 colour a
+body t29: box size 0.96 0.96 at 0.50 4.42 colour g
+body t30: box size 0.96 0.96 at 1.50 4.42 colour h
+body t31: box size 0.96 0.96 at -1.00 5.40 colour a
+body t32: box size 0.96 0.96 at 0.00 5.40 colour g
+body t33: box size 0.96 0.96 at 1.00 5.40 colour h
+body t34: box size 0.96 0.96 at -0.50 6.38 colour g
+body t35: box size 0.96 0.96 at 0.50 6.38 colour h
+body t36: box size 0.96 0.96 at 0.00 7.36 colour h
+body ceiling: box size 1 0.4 at -11 11 static colour f
+body wreck: circle r 0.9 at -8 7 density 6 colour g
+joint: rope ceiling wreck from -11 10.8 to -8 7 length 5.2

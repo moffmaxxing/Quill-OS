@@ -1,0 +1,78 @@
+qav: 1
+title: The Quill Theme
+artist: Quill OS
+by: Quill OS
+about: A tour of the .qav format - press F5 in the Editor to play it, and look at how it is written
+tempo: 108
+meter: 4/4
+wave: square
+volume: 85
+staccato: 85
+
+# ---- the arrangement -------------------------------------------------------------------------
+# One voice only: one note sounds at a time.  Because this file has  play  lines, only the notes
+# above the first [section] and the [song] section play directly; everything else is played where
+# it is named.
+play intro
+play theme x2
+play bridge
+play theme_up
+play outro
+
+# ---- the pictures ("video") ------------------------------------------------------------------
+# A scene is a text picture with colours.  Every row starts with |   and the block ends with  end.
+# show:name switches to it at that point of the song.
+scene dawn yellow on navy
+  |            .   *   .
+  |        .    \  |  /    .
+  |          -----O-----
+  |        .    /  |  \    .
+  |    ~~~~~~~~~~~~~~~~~~~~~~~~~~
+  |      ~~~~~~~~~~~~~~~~~~~~
+end
+scene night white on black
+  |     *        .         *
+  |         _..._        .
+  |       .'     '.   *
+  |       '.     .'
+  |         '-.-'      .
+  |   *            .        *
+end
+scene sea cyan on navy
+  |   ~~~~   ~~~~   ~~~~   ~~~~
+  |      ~~~~   ~~~~   ~~~~
+  |   ~~~~   ~~~~   ~~~~   ~~~~
+  |      ~~~~   ~~~~   ~~~~
+end
+
+# ---- sections --------------------------------------------------------------------------------
+[intro]
+# wave= changes the voice, mp is a dynamic (medium soft), o4 sets the octave, e = eighth notes.
+show:dawn wave=triangle mp o4 e C E G > C < G E C:q |
+e D F A > D < A F D:q |
+e E G B > E < B G E:q |
+mf w G |
+
+[theme]
+# Words sit under their notes.  A dotted note is written with a dot: C:q.
+wave=square mf staccato=85 o4 q E E G E | C:q. D:e E:h |
+lyrics: Write the song and send it out
+q G G A G | E:q. D:e C:h |
+lyrics: Ink and ma- ple quill and sound
+q A A G E | D:q. E:e C:h |
+lyrics: Ev- ery note a lit- tle spark
+
+[bridge]
+# T84 slows the tempo; |: ... :|x2 repeats the bars between; the show: cue changes the picture.
+show:night wave=sine p T84 o4 q A:h G E | F:h E D |
+|: e C D E G A G E D | :|x2
+T108 mf show:sea s C D E F G A B C5 D5 E5 F5 G5 A5 B5 C6 R:s |
+
+[theme_up]
+# transpose= moves every note up (or down) by semitones: here, the theme a tone higher.
+show:dawn transpose=2
+play theme
+transpose=0
+
+[outro]
+wave=square f staccato=100 o4 e C C C C q E G | C5:w |

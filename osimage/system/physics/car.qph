@@ -1,0 +1,15 @@
+qph: 1
+name: Car
+about: A car on a hill: a box with two wheels hinged on.
+by: Quill OS
+gravity: 0 -9.8
+view: 2 3 24
+
+body ground: box size 40 1 at 0 -0.5 static colour f
+body hill: poly points -4 0 8 0 8 3 at 6 0 static colour f angle 0
+body chassis: box size 3 0.7 at -6 1.4 density 1.5 colour a
+body wheel1: circle r 0.55 at -7.1 0.7 friction 1.2 colour e
+body wheel2: circle r 0.55 at -4.9 0.7 friction 1.2 colour e
+joint: hinge chassis wheel1 at -7.1 0.7
+joint: hinge chassis wheel2 at -4.9 0.7
+body box1: box size 1 1 at 8 4 colour c

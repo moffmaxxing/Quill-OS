@@ -1,0 +1,19 @@
+qav: 1
+title: Happy Birthday
+about: The traditional tune in 3/4, with a pick-up before the first full bar
+tempo: 96
+meter: 3/4
+wave: square
+volume: 80
+staccato: 90
+
+# The first bar is a one-beat pick-up (a dotted eighth and a sixteenth), so the checker lets it be short.
+# A phrase carries on into the next line: bars do not have to end where a line does.
+e. G s G | q A G C5 | h B
+lyrics: Hap- py birth- day to you
+e. G s G | q A G D5 | h C5
+lyrics: Hap- py birth- day to you
+e. G s G | q G5 E5 C5 | q B A
+lyrics: Hap- py birth- day dear friend _
+e. F5 s F5 | q E5 C5 D5 | h. C5 |
+lyrics: Hap- py birth- day to you
