@@ -1,0 +1,86 @@
+QUILL MODEL FILES (.qm3)                                           Quill OS 4.7
+========================================================================
+
+A .qm3 file is plain text: a list of POINTS, flat-coloured FACES made of those
+points, and LINES.  It is drawn by the kernel's own small 3D renderer, so any
+Quill program can show a model - the same way sprites are shown.
+
+EXAMPLE
+    qm3: 1
+    name: cube
+    palette: a=#5599FF b=#FFAA33
+    v -1 -1 -1          # point 0   (x y z - y is UP, z goes away from you)
+    v  1 -1 -1          # point 1
+    v -1  1 -1
+    v  1  1 -1
+    v -1 -1  1
+    v  1 -1  1
+    v -1  1  1
+    v  1  1  1
+    f a 0 1 3 2         # a face: colour, then 3 or more points in a ring
+    f a 4 6 7 5
+    f b 0 2 6 4
+    f b 1 5 7 3
+    f b 0 4 5 1
+    f a 2 3 7 6
+    anim: spin = all ry 0 360 @ 4
+
+LINES (one per line, anything after  #  that follows a space is a comment)
+    qm3: 1                    the file type (first line)
+    name: text                the model's name
+    about: text               a short description          by: text   the author
+    palette: a=red b=#5599FF  colour characters (one character each) and colours
+                              (a name such as red / navy, or #RRGGBB)
+    v x y z                   a point.  Points are numbered 0, 1, 2 ... in the order written.
+    f c p1 p2 p3 ...          a face: colour character, then 3 or more point numbers.
+                              Faces should be flat (all points on one plane); long or
+                              curved shapes work best as several small faces.
+    e c p1 p2                 a line between two points
+    part: name pivot x y z    everything after this (faces, lines) belongs to the part
+                              "name", which can move on its own.  The pivot is the point
+                              it turns around.  Faces before any part: line are in "main".
+    anim: name = part axis from to @ seconds [loop|once|swing]
+                              turns a part ("all" = the whole model) around rx, ry or rz,
+                              from one angle to another (degrees) over that many seconds.
+                              loop (default) repeats, once stops, swing goes back and forth.
+                              Several anim: lines with the same name play together.
+
+LIMITS   3000 points, 2500 faces, 2500 lines, 32 parts.  A model is drawn about 5 ms
+         per 500 faces, so keep models small - low-poly is the style.
+
+DRAWING  Faces are drawn farthest first, shaded by a fixed light.  Modes: solid,
+         wire (outlines), both.  A face is lit from the side it faces you, so the order
+         of its points does not matter (it only matters for the editor's "turn round").
+
+FOR PROGRAMS
+    let r = model_text(fs_read(path))     -> {ok, error, id, name, about, by, palette, parts, verts, faces,
+                                              edges, anims, animnames, radius}; r["id"] is the handle
+    model_draw(id, x, y, w, h, opts)      draws into the program's window.  opts (all optional):
+                                            rx ry rz   the view turn in degrees (rx up/down, ry left/right, rz roll)
+                                            scale      zoom, 1 = fits the box        mode  "solid" "wire" "both"
+                                            anim, time play the animation name at that many milliseconds
+                                            pose       {"arm": [rx, ry, rz]} turn parts by hand
+                                            shade      false = no light             bg  background colour
+                                            points     true = also return where every point was drawn
+    model_lines(id, w, h, opts)           the picture as plain text lines (no colour)
+    model_info(id)  model_stats(id)       the details / counts         model_free(id)   forget it
+    model_anim_length(id, name)           length in ms                 model_pose(id, name, ms)  the pose at that time
+    model_lib()  model_lib_read(name)     the built-in models (cube gem house planet robot rocket tree windmill)
+  Building models in a program:
+    model_new(name)                       an empty model (a dict)
+    model_add(d, shape, opts)             add a ready-made shape: cube pyramid prism cylinder cone sphere plane
+                                          diamond torus.  opts: colour alt size x y z part n
+    model_change(d, "scale"|"move"|"rotate"|"mirror"|"center"|"snap", [args])
+    model_serialize(d)                    the dict -> .qm3 text            model_make(d)  the dict -> a drawable model
+    model_from_obj(text, name)            a Wavefront .obj -> the dict (points and faces; groups get colours)
+    model_colour_lines(lines)  model_check(text)     what the Editor uses for colours and ALT K
+
+TOOLS
+    Model Viewer     model <name or file>      arrows / mouse turn it, M mode, A animations, E edit
+    Model Editor     model new  |  model edit <name or file>
+                     points, faces, lines, parts, colours, animations; ":" is a command line
+                     (scale, move, rotate, mirror, center, snap, add <shape>, new <shape> ...)
+    Terminal         model import <file.obj>   turns an .obj into a .qm3 (in ~/models)
+    Text Editor      .qm3 files get colours, Auto Complete, ALT I phrases, ALT K check, F5 = Model Editor
+    Files            Enter on a .qm3 opens the viewer
+    Example program  examples/model_demo.q

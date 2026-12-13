@@ -1,0 +1,45 @@
+QUILL PHYSICS SCENES  (.qph)
+============================
+A .qph file is plain text describing a 2D physics scene: bodies (circles, boxes, polygons) and joints.
+The Physics Lab (type  physics  or  phys) edits and runs them. Units are metres and seconds, +y is UP, angles are degrees.
+
+HEADER LINES
+  qph: 1                      the format version (always first)
+  name: Newtons cradle        a title
+  about: a short description
+  by: who made it
+  gravity: 0 -9.8             gx gy in m/s^2 (default 0 -9.8)
+  view: 0 4 20                camera centre x y and the width in metres (optional; the Lab fits the scene if missing)
+  palette: a=#E05A5A          change a colour letter (a - h are built in: red orange yellow green blue grey purple pink)
+
+BODIES  (one line each; at most 300)
+  body NAME: circle [r 0.5] [at X Y] [angle A] [vel VX VY] [spin S] [static] [density D] [friction F] [bounce B] [colour C]
+  body NAME: box    [size W H] ...the same options
+  body NAME: poly   [points x1 y1 x2 y2 x3 y3 ...]   (convex, 3 - 12 points, relative to the body's centre) ...
+  static          the body never moves (floors, walls)
+  density         1 = about like water; heavier bodies push lighter ones
+  friction 0 - 2, bounce 0 - 1
+  colour          a letter from the palette, or #RRGGBB
+
+JOINTS  (at most 200)
+  joint: hinge A B at X Y             pin two bodies together at a world point (B may be  world  to pin A to the background)
+  joint: rod    A B [from X Y] [to X Y] [length L]       a stiff bar of fixed length
+  joint: rope   A B ...                                   like a rod but only pulls (can go slack)
+  joint: spring A B ... [k K] [damp D]                    pulls back with stiffness k; damp 0 - 2
+  from / to are the world points where each end is fixed on its body at the start. B may be  world  for a fixed point.
+  If length is left out it is the starting distance between the two ends.
+
+EXAMPLE
+  qph: 1
+  name: Bouncy ball
+  gravity: 0 -9.8
+  body floor: box size 12 0.5 at 0 0 static colour f
+  body ball: circle r 0.5 at 0 6 bounce 0.8 colour a
+
+FOR PROGRAMS   phys_parse(text) -> {"ok","error","errors","scene"}    phys_serialize(scene) -> text
+  phys_world(scene) -> {"ok","error","id"}   phys_step(id, dt)   phys_draw(id, x, y, w, h, opts)   phys_free(id)
+  phys_lib()  phys_lib_read(name)  the built-in scenes     (more in APP_GUIDE.txt)
+Built-in scenes (try  physics <name>):
+  bouncing_balls  pendulums  newtons_cradle  dominoes  tower  seesaw  car  rope_bridge  springs  plinko
+Notes: the engine is a simple sequential-impulse solver. Stacks of about 10 boxes stand; 20 may fall over. Everything is
+deterministic, so a scene always runs the same way.

@@ -1,0 +1,81 @@
+QSP  -  QUILL SPRITES  (format 1)
+=================================
+
+A .qsp file is a small picture written as plain text.  It can hold several frames (for animation) and named
+animations.  Draw them in the Sprite Editor (Terminal:  sprite new,  or  sprite hero  for a built-in one; in Files,
+Enter on a .qsp file), or write them by hand in the Editor.
+
+    qsp: 1
+    name: ball
+    size: 4x4
+    palette: r=red w=white
+    frame: a
+    .rr.
+    rwrr
+    rrrr
+    .rr.
+    frame: b
+    .rr.
+    rrwr
+    rrrr
+    .rr.
+    anim: spin = a b @ 6
+
+HEADER LINES
+    qsp: 1              the format number
+    name: ...  by: ...  about: ...      free text
+    size: 8x8           width x height in pixels, 1 to 64 each.  Must come before the first frame.
+    palette: r=red k=#202020 g=none     one character = one colour (a name, #RRGGBB or none).
+                        The character  .  always means see-through.  Do not use  #  or  :  as a character.
+FRAMES
+    frame: name         followed by exactly <height> rows, each exactly <width> characters.
+ANIMATIONS
+    anim: walk = a b c @ 6          the frames in order, @ frames per second (0.2 - 60)
+    anim: boom = a b c @ 10 once    stops on the last frame instead of looping
+Lines starting with # are comments.
+
+SHAPES (vector drawing)
+    After a frame's rows you can add shape lines.  They are drawn on top, in the order written.  A frame that is
+    only shapes is written  frame: name vector  (no rows).  Every shape starts with a palette character:
+        dot    r 3,3                 one pixel
+        line   r 0,0 7,7             a straight line
+        rect   r 1,1 6,6             a rectangle outline (two opposite corners)       box   the same, filled
+        circle r 4,4 3               a circle outline: centre x,y then the radius     disc  the same, filled
+        poly   r 1,1 6,1 3,6         a filled polygon (3 to 40 points)
+        fill   r 2,2                 floods the area around that pixel with r (use  .  to erase)
+    Points outside the picture are cut off.  Shapes stay as text in the file, so you can change a number later.
+
+HOW IT LOOKS
+    Each pixel is half a text row tall, so two pixel rows share one row of text (drawn with the half-block
+    characters).  A pixel is about as wide as it is tall.  Colours that are see-through show whatever is behind.
+
+THE SPRITE EDITOR   (App "Sprite Editor";  terminal:  sprite [name or file])
+    Arrows move, Space / Enter paints, mouse click or drag paints.
+    P pencil  E eraser  F fill  I picker  M mirror  1-9 colour  [ ] previous/next colour  X see-through  C new colour
+    , .  previous / next frame   N new frame  U copy frame  D delete frame  R rename frame
+    A make an animation   V preview another animation        Ctrl+arrows shift the picture   H flip
+    L line  B rectangle  J circle  G outline / filled     (Space or click the start, then the end; dragging works)
+    Q remove the last shape   K turn this frame's shapes into pixels
+    W change canvas size   O onion skin (shows the frame before)   Z zoom   T name
+    Ctrl+Z undo  Ctrl+Y redo  Ctrl+S save  Ctrl+O open (a path or @sprites/ball.qsp)  F1 help  Esc quit
+
+THE TEXT EDITOR AND .QSP FILES
+    Open a .qsp file in the Editor: it is coloured (pixel rows show as little colour blocks), Auto Complete knows
+    the keys, shapes, colour names, sizes and frame names, ALT I inserts a new sprite, frames, shapes and
+    animations, ALT K goes through the problems one at a time, and F5 opens the sprite in the Sprite Editor.
+
+FUNCTIONS FOR PROGRAMS
+    let info = sprite_text(text)       reads a sprite.  info["ok"], info["error"], info["id"] (the handle), info["w"],
+                                       info["h"], info["frames"], info["anims"], info["palette"], info["rows"]
+    sprite_draw(id, x, y, what, opts)  draws it in the app's window with its top-left at x, y.  `what` is a frame name
+                                       or an animation name.  opts (all optional):  {"time": ms, "flip": true,
+                                       "vflip": true, "scale": 1-4, "bg": "#101010"}.  Returns [width, height] in cells.
+    sprite_info(id)  sprite_free(id)   sprite_anim_frame(id, anim, ms)   sprite_anim_length(id, anim)
+    sprite_hit(a, ax, ay, aframe, b, bx, by, bframe)    true when opaque pixels overlap (coordinates in pixels)
+    sprite_colour("red")               a colour name or #RRGGBB -> "#RRGGBB"
+    sprite_lib()  sprite_lib_read(name)    the built-in sprites: ball  heart  hero  star  sun  (every user can use them)
+  Example (examples/sprite_demo.q):
+    let s = sprite_text(sprite_lib_read("hero.qsp"))
+    sprite_draw(s["id"], 10, 5, "walk", {"time": floor(os_clock() * 1000)})
+  Draw pixels are text cells, so x counts columns and y counts rows (a sprite is height/2 rows tall).
+  A program can hold up to 256 sprites at once (the oldest are dropped).

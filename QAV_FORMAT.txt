@@ -1,0 +1,151 @@
+QAV  -  QUILL AUDIO VIDEO  (format 1)
+====================================
+
+A .qav file is a song written as plain text.  It has ONE voice (like the PC speaker of old): only one note
+sounds at a time - there are no chords.  Alongside the sound it can carry lyrics that follow the notes, and
+little text pictures ("scenes") that change as the song goes on.
+
+Songs are MADE in the Music Composer (Terminal: composer, or compose).  You type the notes or click the staff and
+the piano tiles, set the tempo with a slider, add the words, and the Composer writes the .qav file for you.  The
+Editor no longer creates or saves .qav files (it can still show one).  The Jukebox plays songs with lyrics and
+pictures, and the Terminal command  play  plays a song or a few notes.
+
+The file is still plain text that you can read - and the Jukebox, play and Quill programs understand every part of
+the format below.  The Composer WRITES:  header lines, notes with a pitch and a length, rests, bar lines and lyrics.
+Built-in songs also use sections, repeats, dynamics and scenes (pictures).  The Composer can open such a song, but it
+keeps only the notes, the words and the song details - sections and repeats are written out in full, and scenes,
+loudness changes and tempo changes are dropped (it tells you when it opens one).  Press E in the Jukebox to get your
+own copy of a built-in song in the Composer.
+
+A SMALL SONG
+------------
+    qav: 1
+    title: Three Notes
+    tempo: 120
+    wave: square
+    o4 q C D E | h G |
+    lyrics: Do re mi sol
+
+Lines are read top to bottom.  A # starts a comment (at the start of a line, or after a space).
+Spaces separate the words; the capital letters are notes, the lowercase letters are lengths.
+
+HEADER LINES   key: value
+------------------------
+    qav: 1             the format number
+    title: ...         the name of the song          artist: ...   who plays or arranged it
+    by: ...            who wrote the tune            album: ...    about: ...   (shown by the Jukebox)
+    loop: yes          play again and again (the Jukebox L key can switch it on or off)
+    tempo: 120         beats per minute, 20 - 400.   A beat is a quarter note.
+    meter: 4/4         beats per bar: 4/4  3/4  6/8 ...  Only used to check your bars (see BARS below).
+    wave: square       the voice:  square  sine  triangle  saw  pulse  noise
+    volume: 80         0 - 100  (the loudness of the song itself; the system volume is separate)
+    octave: 4          the octave notes are played in.  Octave 4 holds middle C.  0 - 8.
+    staccato: 90       how much of each note sounds, in percent (10 - 100).  Lower = more detached.
+    transpose: 0       shift every note by this many semitones (-48 to 48)
+    length: q          the length notes have until you change it
+The musical ones (tempo, meter, wave, volume, octave, staccato, transpose, length) can be used again anywhere
+in the song, either as a header line or inside a line of music written as  key=value  (tempo=140  wave=sine).
+
+NOTES
+-----
+    C D E F G A B       the note names.   C# is C sharp, Bb is B flat.
+    C5   F#3   Bb2      a digit after the name sets the octave for THAT note only.
+    R                   a rest (silence).   R:h is a half rest.
+    o5                  sets the octave from here on     >  up one octave     <  down one octave
+    C:q  E4:e.  G:h+e   a colon sets the length of one note (see LENGTHS)
+
+LENGTHS
+-------
+    w  whole (4 beats)   h  half (2)   q  quarter (1)   e  eighth (1/2)   s  sixteenth (1/4)   t  thirty-second (1/8)
+    q.  dotted: 1.5 times as long      q..  double dotted: 1.75      q3  triplet: 2/3 as long
+    h+q  tied: lengths joined with +   (a half note tied to a quarter note, 3 beats)
+A length on its own (q) is the length of every note after it:   q C D E   is three quarter notes.
+A length after a colon (E:h) belongs to that one note only.
+
+VOLUME AND SPEED INSIDE MUSIC
+-----------------------------
+    ppp pp p mp mf f ff fff    dynamics (very soft ... very loud)           v70   volume 70
+    T140   tempo 140           M3/4   meter 3/4          tempo=140  meter=3/4  wave=sine  volume=60  octave=5
+    staccato=50   transpose=2   length=e
+
+BARS AND REPEATS
+----------------
+    |      a bar line.  With a meter set, a bar that has the wrong number of beats gets a warning (ALT K).
+           The first bar may be short (a pick-up).  A bar may carry on over the end of a line.
+    |: ... :|        the bars between are played twice          |: ... :|x3   three times in all (2 - 64)
+
+LYRICS
+------
+    lyrics: Joy- ful joy- ful we a- dore thee
+A lyrics line goes UNDER its notes (the notes above it, back to the last blank line or lyrics line).
+Each word or syllable goes with one note, in order; rests are skipped.
+    a trailing -   joins a syllable to the next one when the words are shown (Joy- ful  ->  Joyful)
+    _              holds the syllable of the note before:  Oh _ _ yes
+The checker warns when the number of syllables and notes does not match.  The Jukebox shows the words and
+lights the syllable being sung.
+
+SECTIONS
+--------
+    [verse]            starts a section: the lines below belong to it, until the next [section]
+    play verse         plays a section where you write it         play verse x2   twice
+    [song]             an optional section that holds the arrangement (play lines) - see below
+With NO play lines, everything simply plays from top to bottom.
+With play lines, the song is: the lines above the first [section], then the [song] section.  Sections are only
+played where a play line names them (a section can play other sections).  This lets you write a chorus once and
+play it as often as you like.  The checker warns about a section that is never played.
+
+SCENES  (the "video" part)
+--------------------------
+    scene sunrise yellow on navy
+      |   \ | /
+      |  -- O --
+      |   / | \
+    end
+    show:sunrise       from this note on, the Jukebox shows that picture
+A scene has a name, optional text colour and background colour (names: black white red green blue yellow cyan
+magenta orange pink purple brown grey navy teal gold silver - or #RRGGBB), then rows that start with |
+and a closing  end  line.  At most 24 rows of 78 columns.  Scenes can be written anywhere in the file; a
+show:name can be placed in front of any note.  Without scenes the Jukebox shows a keyboard that lights each note.
+
+LIMITS
+------
+One voice (no chords).  Notes between 20 and 8000 Hz.  At most 40000 notes and 10 minutes.  Text up to 300000
+characters.  Tempo 20 - 400.
+
+THE CHECKER  (the Jukebox and  play  check every song before playing it)
+-----------------------------------------------------------------------
+Errors stop the song from playing (an unknown word, a chord, a bad length, a missing scene or section ...).
+Warnings do not (a bar with the wrong number of beats, lyrics that do not match the notes, a section that is
+never played).  Songs written by the Composer never have errors: it only writes notes that are valid.
+
+THE MUSIC COMPOSER  (modelled after the "Psalmody" song maker)
+--------------------------------------------------------------
+    composer   a new song          composer mysong   opens ~/songs/mysong.qav      composer twinkle   a built-in song
+The window has a staff (notes, with the length under each note and the words under that), piano tiles, a tempo
+slider and the note lengths.  A cursor sits between notes; new notes go in at the cursor.
+    A-G          a note (current octave and length)          Space or R   a rest
+    1-6          length of new notes: whole half quarter eighth 16th 32nd       .  dotted      T  triplet
+    Z / X        octave down / up                            W   type the words under the notes (Space = next note)
+    Up / Down    the note before the cursor a semitone up / down (sharps and flats)        PgUp / PgDn   an octave
+    [ ]          that note half as long / twice as long      Backspace / Delete   remove a note
+    Enter        play / stop        P  play from the cursor        F3 / F4   tempo 5 slower / faster, or drag the slider
+    F2 or I      song details: title, artist, tempo, meter, voice, volume, loop         Ctrl+S / Ctrl+P / Ctrl+O / Ctrl+N
+    Mouse        click a piano tile or the staff to add a note; click a note's column to change its pitch; click the length
+                 buttons; drag the tempo slider.     Ctrl+Z / Ctrl+Y   undo / redo
+It asks to save before you leave, like the other editors.
+
+PLAYING FROM THE TERMINAL AND FROM PROGRAMS
+-------------------------------------------
+    play ode_to_joy              a built-in song         play ~/songs/mine.qav    your own song
+    play o4 q E E F G            a few notes             play stop | pause | resume
+    jukebox                      the song player (Files: select a .qav and press P, E opens it in the Composer)
+In a Quill program:    play("o4 q E E F G")   plays notes in the background.
+Whole songs:  qav_play(text, [start_ms], [speed], [label])  qav_stop()  qav_pause()  qav_resume()  qav_toggle()
+              qav_seek(ms)  qav_speed([x])  qav_loop([flag])  qav_state()  qav_now()  qav_info(text)
+              qav_colour(lines)  qav_lib()  qav_lib_read(name)        (details in APP_GUIDE.txt)
+
+BUILT-IN SONGS
+--------------
+ode_to_joy  twinkle  happy_birthday  frere_jacques  quill_theme (a guided tour of the whole format, with scenes)
+They come with Quill OS and every user can play them.  In the Jukebox press E on one to get your own copy in
+/home/<you>/songs to look at and change.
