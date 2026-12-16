@@ -51,7 +51,7 @@ import quill_ui as ui
 import quillc
 from quill import Interpreter, Parser, QuillError, fmt, lex
 
-VERSION = "5.2"
+VERSION = "5.3"
 WANT_COLS, WANT_ROWS = 100, 34
 DEFAULT_LIMIT = 16 * 1024 * 1024
 MAX_LIMIT = 128 * 1024 * 1024
@@ -573,7 +573,7 @@ class Proc:
 
 def parse_meta(text, filename):
     meta = {"name": os.path.splitext(os.path.basename(filename))[0].replace("_", " ").title(),
-            "version": "", "icon": "*", "w": 44, "h": 16, "desc": "", "center": False}
+            "version": "", "icon": "*", "w": 44, "h": 16, "desc": "", "group": "", "center": False}
     for line in text.split("\n")[:30]:
         s = line.strip()
         if not s.startswith("#"):
@@ -591,7 +591,7 @@ def parse_meta(text, filename):
                 meta["w"], meta["h"] = max(16, min(200, int(w))), max(5, min(80, int(h)))
             except ValueError:
                 pass
-        elif k in ("name", "version", "desc", "author"):
+        elif k in ("name", "version", "desc", "author", "group"):
             meta[k] = v[:60]
         elif k == "mode":
             meta["center"] = v.lower() == "center"
@@ -845,6 +845,7 @@ class Kernel:
         self.add_music(v)
         self.add_qav(v)
         self.add_compose(v)
+        self.add_compiler(v)
         self.add_usb(v)
 
     # ---- sound -----------------------------------------------------------------------------------------
@@ -1008,6 +1009,118 @@ class Kernel:
         v["qav_lib_read"] = lib_read
         v["qav_now"] = lambda: (qav.song_info(sp.song) if sp.song is not None else None)
         v["play"] = play_notes
+
+    def add_compiler(self, v):
+        """the Compiler: check a program without running it, compile it, list its stack code, write a .qc file"""
+        kernel = self
+        MAX = 400000
+
+        def known():
+            return kernel.app_names if kernel.app_names is not None else frozenset(v)
+
+        def build(text, name, do_opt, parts_only=False):
+            text = str(text)
+            if len(text) > MAX:
+                fail("that program is longer than %d characters" % MAX)
+            T = time.perf_counter
+            r = {"ok": False, "fatal": False, "errors": 0, "warnings": 0, "diags": [], "lines": text.count("\n") + 1,
+                 "bytes": len(text.encode("utf-8")), "nodes": 0, "functions": 0, "statements": 0,
+                 "folded": 0, "simplified": 0, "dead": 0, "nodes_after": 0, "qc_size": 0, "sha": "",
+                 "t_parse": 0.0, "t_check": 0.0, "t_opt": 0.0, "t_write": 0.0, "optimized": bool(do_opt)}
+            t0 = T()
+            try:
+                ast = quillc.parse_source(text)
+            except QuillError as e:
+                r["diags"].append(["error", int(e.line or 0), e.msg])
+                r.update(fatal=True, errors=1)
+                r["t_parse"] = (T() - t0) * 1000
+                return r, None
+            except RecursionError:
+                r["diags"].append(["error", 0, "the program is nested too deeply"])
+                r.update(fatal=True, errors=1)
+                return r, None
+            r["t_parse"] = (T() - t0) * 1000
+            r["nodes"] = quillc.count_nodes(ast)
+            r["functions"] = quillc.count_tag(ast, "fn")
+            r["statements"] = sum(quillc.count_tag(ast, t) for t in ("let", "assign", "expr", "if", "while", "for",
+                                                                      "return", "break", "continue"))
+            t0 = T()
+            try:
+                diags = quillc.analyze(ast, known())
+            except RecursionError:
+                diags = [("warning", 0, "the program is nested too deeply to check completely")]
+            except Exception as e:
+                diags = [("warning", 0, "the checker stopped early (%s)" % type(e).__name__)]
+            r["t_check"] = (T() - t0) * 1000
+            r["diags"] = [[d[0], int(d[1] or 0), str(d[2])] for d in diags]
+            r["errors"] = sum(1 for d in r["diags"] if d[0] == "error")
+            r["warnings"] = sum(1 for d in r["diags"] if d[0] != "error")
+            r["ok"] = r["errors"] == 0
+            if parts_only or not r["ok"]:
+                return r, ast
+            t0 = T()
+            stats = {"nodes_before": r["nodes"], "nodes_after": r["nodes"], "folded": 0, "simplified": 0, "dead": 0}
+            out = ast
+            if do_opt:
+                try:
+                    out, stats = quillc.optimize(ast)
+                except RecursionError:
+                    out = ast
+            stats["functions"] = r["functions"]
+            stats["statements"] = r["statements"]
+            r["t_opt"] = (T() - t0) * 1000
+            r["folded"], r["simplified"], r["dead"] = stats.get("folded", 0), stats.get("simplified", 0), stats.get("dead", 0)
+            r["nodes_after"] = stats.get("nodes_after", r["nodes"])
+            meta = {"format": quillc.IR_FORMAT, "compiler": quillc.COMPILER_VERSION, "language": quillc.LANGUAGE_VERSION,
+                    "source": os.path.basename(str(name)), "optimized": bool(do_opt),
+                    "sha256": hashlib.sha256(text.encode("utf-8")).hexdigest(),
+                    "created": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
+            t0 = T()
+            blob = quillc.dumps_qc(out, meta, stats)
+            r["t_write"] = (T() - t0) * 1000
+            r["qc_size"] = len(blob)
+            r["sha"] = meta["sha256"][:12]
+            r["_out"] = (out, meta, stats)
+            return r, out
+
+        def public(r):
+            return {k: v2 for k, v2 in r.items() if not k.startswith("_")}
+
+        def check(text):
+            r, _ = build(text, "program.q", False, True)
+            return public(r)
+
+        def compile_(text, name="program.q", do_opt=True):
+            r, _ = build(text, name, bool(do_opt))
+            return public(r)
+
+        def listing(text):
+            r, ast = build(text, "program.q", False, True)
+            if not r["ok"] or ast is None:
+                return []
+            try:
+                return [str(x) for x in quillc.disassemble(ast)[:6000]]
+            except Exception as e:
+                fail("cannot list that program: %s" % e)
+
+        def export(text, real, name="program.q", do_opt=True):
+            r, _ = build(text, name, bool(do_opt))
+            if not r["ok"]:
+                fail("the program has errors - fix them first")
+            real = os.path.abspath(core.expand(str(real).strip().strip('"')))
+            kernel.usb_guard(real)
+            out, meta, stats = r["_out"]
+            try:
+                os.makedirs(os.path.dirname(real), exist_ok=True)
+                quillc.dump_qc(real, out, meta, stats)
+            except OSError as e:
+                fail("cannot write %s: %s" % (real, e.strerror))
+            return real
+
+        v["comp_check"] = check
+        v["comp_compile"] = compile_
+        v["comp_listing"] = listing
+        v["comp_export"] = export
 
     def add_compose(self, v):
         """the Music Composer: notes <-> .qav text, and a single note to listen to"""
@@ -1361,6 +1474,8 @@ class Kernel:
         self.vfs.write(["systemconfig", "config"], "\n".join(out) + "\n")
 
     # ---- apps ---------------------------------------------------------------------------------------------
+    app_names = None            # every name a program can use (set when the first app is loaded); the Compiler checks against it
+
     def app_meta(self, path):
         parts = norm(path)
         try:
@@ -1421,6 +1536,8 @@ class Kernel:
         v["os_logout"] = lambda: proc.reqs.append({"op": "logout"})
         v["os_lock"] = lambda: proc.reqs.append({"op": "lock"})
         v["os_args"] = args if isinstance(args, list) else []
+        if self.app_names is None:
+            self.app_names = frozenset(v)
         self.procs[pid] = proc
         self.guarded(proc, lambda: interp.block(ast, interp.globals))
         return pid

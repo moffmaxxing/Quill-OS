@@ -1,5 +1,6 @@
 # name: Model Editor
 # icon: M
+# group: CREATE
 # version: 1.0
 # size: 110x34
 # mouse: drag

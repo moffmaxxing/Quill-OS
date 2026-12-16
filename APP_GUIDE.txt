@@ -40,7 +40,7 @@ RULES
 
 CHESS (apps/chess.q) shows the extras available to apps: os_busy(true) makes the kernel poll quickly while an app
 computes in slices from tick(); os_rand(n) returns a random integer 0..n-1.
-os_busy(2) (instead of true) asks the kernel for fast redraws (about 25 per second) - used by Tetris for real-time games.
+os_busy(2) (instead of true) asks the kernel for fast redraws (about 25 per second) - used by real-time games such as Tetris.
 os_key_held(name) returns true/false for left/right/up/down/space on Windows (the real physical key state), nil elsewhere.
 
 USB DRIVES
@@ -101,7 +101,7 @@ NEW IN 3.0 - SPELLING IN THE EDITOR (.txt files only)
 * ALT Q  suggestions for the word at the cursor (corrections for a misspelled word, with "+ Add to dictionary" as the last row).
 * ALT D  adds the word at the cursor to your personal dictionary: /home/<you>/personal_dictionary.txt (one word per line,
          you can edit it like any text file). Names and Quill words then stop being flagged.
-* ALT C  turns spell checking on or off (remembered).
+* ALT S  turns spell checking on or off (remembered).  ALT C opens a .q program in the Compiler.
 * UK English is the default. Settings -> Spelling (key L) switches the Editor between UK and US English.
 * The word list is compressed in the read-only /system folder (/system/dict/words.z), so it does not use the virtual disk. It is
   decompressed in memory the first time the Editor is opened in a session; it is never written back.
@@ -231,6 +231,22 @@ A new app, Paint (Start menu, or type  Paint  in the terminal).  Draw with the m
     PNG  keeps transparency.
 * The mouse now reports dragging and button release to apps that ask for it (a line  # mouse: drag  at the top of the app).
 
+
+NEW IN 5.3
+----------
+* The Compiler (osimage/system/apps/compiler.q) is the example for these. They work on program text:
+  comp_check(text)               Compile Check: reads and checks the program, runs nothing, writes nothing. Returns
+                                 {"ok","fatal","errors","warnings","diags": [[severity, line, message], ...],"lines","bytes","nodes",
+                                  "functions","statements","t_parse","t_check"}   ("ok" = no errors; warnings do not stop it)
+  comp_compile(text, name, optimize)   the same, plus the optimizer and the size of the compiled code: "folded","simplified",
+                                 "dead","nodes_after","qc_size","sha","t_opt","t_write"   (nothing is written)
+  comp_listing(text)             the stack-code listing, a list of lines (empty if the program has errors)
+  comp_export(text, real_path, name, optimize)   compiles and writes a real .qc file on the computer; returns the path
+                                 (errors stop it).  Names your program uses that Quill OS adds (win_text, os_launch ...) are known to the checker.
+* An app puts itself in a section of the Apps list with a header line  # group: SYSTEM  (also WRITE & PROGRAM, CREATE, MEDIA, TOOLS, GAMES).
+  Apps without one are listed under MY APPS (installed) or OTHER.  os_app_meta(path) now has "group".
+* The Editor takes a second argument: os_launch("/system/apps/editor.q", [path, "12"]) opens the file at line 12.
+* Tetris is no longer in /system/apps; tetris.q is supplied separately (install it from Files or with  Install).
 
 NEW IN 5.2
 ----------

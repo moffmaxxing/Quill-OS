@@ -1,5 +1,6 @@
 # name: Terminal
 # icon: T
+# group: SYSTEM
 # version: 1.0
 # size: 100x33
 # desc: The command line (home screen) - type Help
@@ -30,7 +31,7 @@ let ac_w = 0
 let ac_n = 0
 let appnames = []
 let head = []             # the first lines of the screen: they stay at the top after  clear
-let CMDS = ["adduser", "apps", "backup", "backups", "beep", "cat", "cd", "clear", "cls", "compose", "composer", "copy", "cp", "cpu", "date", "del", "deluser", "df", "dir", "echo", "ed", "edit", "eject", "exec", "export", "files", "find", "fps", "grant", "help", "history", "import", "install", "kernel", "keys", "kill", "lock", "logout", "ls", "media", "memory", "mkdir", "model", "models", "mount", "move", "mute", "mv", "passwd", "phys", "physics", "play", "ps", "publish", "pwd", "reboot", "resetchars", "restore", "resetsound", "restart", "revoke", "rm", "run", "shortcuts", "shutdown", "sound", "sprite", "sprites", "start", "test", "testerror", "testsound", "theme", "touch", "tree", "type", "umount", "uninstall", "unmount", "uptime", "users", "ver", "volume", "whoami", "wipe", "wipedisk"]
+let CMDS = ["adduser", "apps", "backup", "backups", "beep", "cat", "cd", "clear", "cls", "comp", "compose", "composer", "copy", "cp", "cpu", "date", "del", "deluser", "df", "dir", "echo", "ed", "edit", "eject", "exec", "export", "files", "find", "fps", "grant", "help", "history", "import", "install", "kernel", "keys", "kill", "lock", "logout", "ls", "media", "memory", "mkdir", "model", "models", "mount", "move", "mute", "mv", "passwd", "phys", "physics", "play", "ps", "publish", "pwd", "reboot", "resetchars", "restore", "resetsound", "restart", "revoke", "rm", "run", "shortcuts", "shutdown", "sound", "sprite", "sprites", "start", "test", "testerror", "testsound", "theme", "touch", "tree", "type", "umount", "uninstall", "unmount", "uptime", "users", "ver", "volume", "whoami", "wipe", "wipedisk"]
 let keymodal = ""         # a new recovery key that must be copied before this window can be used again
 let kcopied = false
 let knote = ""
@@ -310,38 +311,158 @@ fn c_kernel(a) {
     os_kernel()
 }
 
-fn c_help(a) {
-    out("QUILL OS - type a command and press Enter.  Commands ignore capital letters.", "ok")
-    out("FILES    Dir [path]  Cd <path>  Pwd  Type <file>  MkDir <dir>  Touch <file>", "plain")
-    out("         Del [-r] <path>  Cp <a> <b>  Mv <a> <b>  Echo <text> [> file]", "plain")
-    out("         Find <text>  Tree [path]       (click a name in a listing to open it)", "plain")
-    out("APPS     Apps  Run <app>  Ed <file>  Files [path]  Exec <file.q>", "plain")
-    out("         (or just type an app's name)   F12 or the Exit button leaves an app", "dim")
-    out("WEBSITE  Website Developer (the website app; also  site  or  webdev)  Publish [site]   (a progress window shows the upload)", "plain")
-    out("PAINT    Paint   (draw pictures; File > Export makes .bmp / .ico / .png files)", "plain")
-    out("INSTALL  Install [real path]  Uninstall <app>", "plain")
-    out("         Import <real file> [name]  Export <file> <real path>", "plain")
-    out("SYSTEM   Ps  Kill <pid>  Df  Date  Uptime  Ver  Whoami  Users", "plain")
-    out("         Memory  Cpu  Fps [5-240|off]   (more detail on memory / processor, cap the frame rate)", "plain")
-    out("         Theme templeos|classic|dark|amber", "plain")
-    out("ADMIN    AddUser <name>  DelUser <name> [-keep]  Passwd [user]   (administrators only; the password is asked for, hidden)", "plain")
-    out("         Grant <user>  Revoke <user>   (System only)   The disk size is an admin setting too", "dim")
-    out("DATA     Backup [user] [file]  Restore <file> [user]  Backups  Wipe [user]  WipeDisk   (Backup help: who may do what)", "plain")
-    out("         Changing the System password asks for the recovery key; a new key is made each time.", "dim")
-    out("SOUND    Volume [0-100]  Mute [on|off]  Beep [Hz] [ms]  Sound [on|off]  Resetsound", "plain")
-    out("KERNEL   Kernel   (the kernel console: diagnose panics, check core files, reboot - also Ctrl+K on a panic screen)", "plain")
-    out("TEST     Test loadingbar | kernelpanic | chars | error [name]   Testsound <name>   Resetchars   (type  test)", "plain")
-    out("MUSIC    Player (the media player)  Media [folder]  Music [pause|stop|next|prev|<file>]", "plain")
-    out("LOCK     Lock  (or F10)   Lock timeout <minutes | off>   - hides the session until your password is typed; locks by itself after 5 minutes idle", "plain")
-    out("MODELS   Model [name]  Model edit <name>  Model new  Model import <file.obj>   (3D .qm3 models, ~/models)", "plain")
-    out("SONGS    Composer [song]  (or Compose)  writes songs   Jukebox (plays .qav songs)  Play <song>  Play o4 q C D E G  Play stop|pause|resume   (built-in songs, ~/songs)", "plain")
-    out("         Sprite <name> (sprite editor)", "plain")
-    out("USB      Mount [drive]  Unmount <drive>      (a plugged-in USB drive must be mounted before use: /usb/E)", "plain")
-    out("VIEW     Shortcuts (key shortcuts list)", "plain")
-    out("         Cls  History  Logout  Restart (or Reboot)  Shutdown", "plain")
-    out("/ is the top, ~ your home folder, /system is read-only.", "dim")
+# ---------------------------------------------------------------- the lists: Help, Apps, Shortcuts ------
+# Each list is split into sections: a heading, then rows of  "what to type   what it does".
+# A row with an empty left side is a note (dimmed).
+fn heading(title) {
     out("", "plain")
-    c_shortcuts(a)
+    out("== " + title + " " + str_rep("=", max(4, 58 - len(title))), "ok")
+}
+
+fn rows_out(rows, width) {
+    for r in rows {
+        if r[0] == "" { out("  " + r[1], "dim") }
+        else { out("  " + str_pad(r[0], width) + r[1], "plain") }
+    }
+}
+
+# the sections whose id starts with the word typed after the command; nil = all of them
+fn pick_sections(secs, word) {
+    if word == "" { return secs }
+    let w = lower(word)
+    let res = []
+    for s in secs {
+        if str_find(s[0], w) == 0 or str_find(lower(s[1]), w) >= 0 { push(res, s) }
+    }
+    return res
+}
+
+fn section_ids(secs) {
+    let ids = []
+    for s in secs { push(ids, s[0]) }
+    return join(ids, "  ")
+}
+
+fn help_sections() {
+    return [
+        ["basics", "THE BASICS", [
+            ["", "Type a command and press Enter. Commands ignore capital letters."],
+            ["Tab", "opens Auto Complete (Up / Down, then Enter)"],
+            ["Up / Down", "earlier / later commands"],
+            ["F12", "closes the current app (or the Exit button)"],
+            ["/  ~  /system", "/ is the top, ~ is your home folder, /system is read-only"],
+            ["", "Click a name in a listing to open it. Type an app's name to start it."]]],
+        ["files", "FILES", [
+            ["Dir [path]", "list a folder (also Ls)"],
+            ["Cd <path>   Pwd", "change folder / show where you are"],
+            ["Type <file>", "show a file (also Cat)"],
+            ["MkDir <dir>", "make a folder"],
+            ["Touch <file>", "make an empty file"],
+            ["Del [-r] <path>", "delete a file, or a folder with -r (it asks first)"],
+            ["Cp <a> <b>   Mv <a> <b>", "copy / move or rename"],
+            ["Echo <text> [> file]", "print text, or write it to a file"],
+            ["Find <text>", "search file names and contents"],
+            ["Tree [path]", "show a folder and everything inside"],
+            ["Files [path]", "the file manager app"]]],
+        ["apps", "APPS AND PROGRAMS", [
+            ["Apps", "list the apps, in sections (type  apps  to see how to open each)"],
+            ["Run <app>", "start an app (or just type its name)"],
+            ["Exec <file.q>", "run a plain Quill program and show its output"],
+            ["Install [real path]", "install a .q or .qc program from your computer"],
+            ["Uninstall <app>", "remove an app you installed"],
+            ["Import <real file> [name]", "copy a file from your computer into Quill OS"],
+            ["Export <file> <real path>", "copy a file out to your computer"]]],
+        ["program", "WRITE AND PROGRAM", [
+            ["Ed <file>", "the text and website editor (also Edit). ALT C in it opens the Compiler"],
+            ["Comp [file]", "the Compiler: F6 Compile Check (finds mistakes, runs nothing), F5 compile and run, F7 write a .qc file"],
+            ["Comp check <file>", "Compile Check here in the Terminal: lists the problems, runs nothing"],
+            ["Website Developer", "build a website (also  site  or  webdev)"],
+            ["Publish [site]", "send a website to Cloudflare Pages (a progress window shows the upload)"]]],
+        ["create", "CREATE", [
+            ["Paint", "draw pictures; File > Export makes .bmp / .ico / .png files"],
+            ["Sprite <name>", "the sprite editor (.qsp, in ~/sprites)"],
+            ["Model [name]", "the 3D model viewer.  Model edit <name>  Model new  Model import <file.obj>   (.qm3, ~/models)"],
+            ["Composer [song]", "the Music Composer: writes songs (.qav, in ~/songs). Also  Compose"],
+            ["Physics [scene]", "the Physics Lab: a 2D physics sandbox (.qph, in ~/physics). Also  Phys"]]],
+        ["media", "MUSIC AND MEDIA", [
+            ["Player", "the media player (mp3, wav ...)"],
+            ["Media [folder]", "show your real music folder (shown as /media)"],
+            ["Music [pause|stop|next|prev|<file>]", "control the music"],
+            ["Jukebox", "plays .qav songs (built-in songs and ~/songs)"],
+            ["Play <song>", "play a song.  Play o4 q C D E G plays notes.  Play stop | pause | resume"]]],
+        ["tools", "TOOLS AND GAMES", [
+            ["Calculator", "powers, brackets and a safe 0/0"],
+            ["Hexcolor", "the colour picker: RGB sliders, hex codes to copy, all the CSS colour names"],
+            ["Chess   Checkers", "play against the engine (4 levels) or a friend"],
+            ["Adventure", "find keys, open the castles, slay dragons"],
+            ["", "Games and tools start by name. Type  apps  to see them all."]]],
+        ["system", "SYSTEM", [
+            ["Ps   Kill <pid>", "running apps / end one"],
+            ["Df", "virtual disk space"],
+            ["Date   Uptime   Ver", "the date and time / how long it has been on / the version"],
+            ["Whoami   Users", "who you are / the accounts"],
+            ["Memory   Cpu", "more detail on memory / the processor"],
+            ["Fps [5-240|off]", "cap the frame rate (a lower cap uses less CPU)"],
+            ["Theme templeos|classic|dark|amber", "change the colours"]]],
+        ["sound", "SOUND", [
+            ["Volume [0-100]", "set the volume"],
+            ["Mute [on|off]", "silence everything"],
+            ["Beep [Hz] [ms]", "make a beep"],
+            ["Sound [on|off]", "system sounds on or off"],
+            ["Resetsound   Testsound <name>", "put the sounds back / try one"]]],
+        ["accounts", "ACCOUNTS (administrators)", [
+            ["AddUser <name>", "make an account (the password is asked for, hidden)"],
+            ["DelUser <name> [-keep]", "delete an account"],
+            ["Passwd [user]", "change a password"],
+            ["Grant <user>   Revoke <user>", "make / stop an administrator (System only)"],
+            ["", "The disk size is an administrator setting too. Changing the System password asks for the recovery key; a new key is made each time."]]],
+        ["data", "BACKUPS AND DATA", [
+            ["Backup [user] [file]", "save an account's files in a locked file  (backup help: who may do what)"],
+            ["Restore <file> [user]", "bring a backup back"],
+            ["Backups", "list the backups"],
+            ["Wipe [user]", "erase an account's files"],
+            ["WipeDisk", "erase the whole disk (System only)"]]],
+        ["security", "SECURITY AND SESSION", [
+            ["Lock   (or F10)", "hide the session until your password is typed; it locks by itself after 5 minutes idle"],
+            ["Lock timeout <minutes|off>", "change the idle lock"],
+            ["Logout", "back to the login screen"],
+            ["Restart   Shutdown", "restart or switch off (also Reboot)"],
+            ["Kernel", "the kernel console: diagnose panics, check core files, reboot (also Ctrl+K on a panic screen)"]]],
+        ["usb", "USB DRIVES", [
+            ["Mount [drive]", "a plugged-in USB drive must be mounted before use: /usb/E"],
+            ["Unmount <drive>", "unmount it before you unplug it (also Eject)"]]],
+        ["testing", "TESTING", [
+            ["Test <name>", "loadingbar | kernelpanic | chars | error [name]   (type  test  for the list)"],
+            ["Resetchars", "put the special characters back"]]],
+        ["screen", "SCREEN AND HISTORY", [
+            ["Cls", "clear the screen (also Clear)"],
+            ["History", "the commands you typed"],
+            ["Shortcuts", "the keyboard shortcuts, in sections"]]]
+    ]
+}
+
+fn c_help(a) {
+    let secs = help_sections()
+    let word = ""
+    if len(a) > 0 { word = join(a, " ") }
+    let shown = pick_sections(secs, word)
+    if len(shown) == 0 {
+        out("There is no help section called '" + word + "'.", "err")
+        out("Sections:  " + section_ids(secs), "plain")
+        return nil
+    }
+    if word == "" {
+        out("QUILL OS HELP", "ok")
+        out("Type  help <section>  to see just one:  " + section_ids(secs), "dim")
+    }
+    for s in shown {
+        heading(s[1])
+        rows_out(s[2], 36)
+    }
+    if word == "" {
+        out("", "plain")
+        out("Apps: type  apps.    Keys: type  shortcuts.", "dim")
+    }
 }
 
 fn c_ls(a) {
@@ -484,13 +605,61 @@ fn c_find(a) {
     job_start("find", "Searching", {"needle": lower(join(a, " ")), "queue": [cwd], "qi": 0, "found": []})
 }
 
+# what to type to open an app, besides its name
+fn app_opens(path, m) {
+    let stem = slice(base(path), 0, len(base(path)) - 2)
+    let n = m["name"]
+    if n == "Editor" { return "ed  edit" }
+    if n == "Compiler" { return "comp" }
+    if n == "Music Composer" { return "composer  compose" }
+    if n == "Physics Lab" { return "physics  phys" }
+    if n == "Website Developer" { return "site  webdev" }
+    if n == "Sprite Editor" { return "sprite" }
+    if n == "Model Viewer" { return "model" }
+    if n == "Model Editor" { return "model edit" }
+    if n == "Terminal" { return "(you are here)" }
+    return stem
+}
+
 fn c_apps(a) {
+    let order = ["SYSTEM", "WRITE & PROGRAM", "CREATE", "MEDIA", "TOOLS", "GAMES"]
+    let groups = {}
+    let names = []
+    for g in order { groups[g] = [] push(names, g) }
     for path in app_paths() {
         let m = os_app_meta(path)
-        let tag = ""
-        if str_starts(path, "/apps/") { tag = " (installed)" }
-        outl(m["icon"] + " " + str_pad(m["name"], 19) + str_pad(m["version"], 6) + tag, "link", ["app", path])
+        let g = upper(m["group"])
+        let inst = str_starts(path, "/apps/")
+        if g == "" {
+            if inst { g = "MY APPS" } else { g = "OTHER" }
+        }
+        if not has(groups, g) { groups[g] = [] push(names, g) }
+        push(groups[g], [path, m, inst])
     }
+    let word = ""
+    if len(a) > 0 { word = lower(join(a, " ")) }
+    let shown = []
+    for g in names {
+        if len(groups[g]) > 0 and (word == "" or str_find(lower(g), word) >= 0) { push(shown, g) }
+    }
+    if len(shown) == 0 {
+        out("There is no app section called '" + word + "'.", "err")
+        out("Sections:  " + lower(join(names, "  ")), "plain")
+        return nil
+    }
+    out("APPS   (click one, or type its name or the shortcut on its right)", "ok")
+    out("       " + str_pad("Name", 21) + str_pad("Version", 9) + "Type", "dim")
+    for g in shown {
+        heading(g)
+        for e in groups[g] {
+            let m = e[1]
+            let tag = ""
+            if e[2] { tag = "   (installed)" }
+            outl("  " + m["icon"] + "  " + str_pad(m["name"], 21) + str_pad(m["version"], 9) + app_opens(e[0], m) + tag, "link", ["app", e[0]])
+        }
+    }
+    out("", "plain")
+    out("Type  apps <section>  to see one section, e.g.  apps create.   Install adds your own apps.", "dim")
 }
 
 fn c_run(a) {
@@ -1254,6 +1423,32 @@ fn c_composer(a) {
     os_launch("/system/apps/composer.q", [f])
 }
 
+# comp [file] | comp check <file>      the Compiler (a .q program), or Compile Check right here in the Terminal
+fn c_comp(a) {
+    if len(a) == 0 { os_launch("/system/apps/compiler.q", []) return nil }
+    let check = false
+    let words = a
+    if lower(a[0]) == "check" {
+        check = true
+        words = slice(a, 1)
+        if len(words) == 0 { out("Usage: comp check <file.q>   (finds the mistakes; runs nothing)", "warn") return nil }
+    }
+    let p = P(join(words, " "))
+    if not fs_exists(p) and fs_exists(p + ".q") { p = p + ".q" }
+    if not fs_exists(p) or fs_isdir(p) { out("There is no program " + p, "err") return nil }
+    if not check { os_launch("/system/apps/compiler.q", [p]) return nil }
+    let r = comp_check(fs_read(p))
+    out("Compile Check: " + p, "ok")
+    out("  " + str(r["lines"]) + " lines, " + str(r["nodes"]) + " nodes, " + str(r["functions"]) + " function(s)", "dim")
+    for d in r["diags"] {
+        let kind = "warn"
+        if d[0] == "error" { kind = "err" }
+        out("  line " + str(d[1]) + "   " + d[0] + ": " + d[2], kind)
+    }
+    if r["ok"] { out("OK - " + str(r["errors"]) + " errors, " + str(r["warnings"]) + " warnings. Nothing was run.", "ok") }
+    else { out(str(r["errors"]) + " error(s), " + str(r["warnings"]) + " warning(s). Nothing was run.", "err") }
+}
+
 # physics | phys [scene]      the Physics Lab, new or with a scene (a .qph file or a built-in scene name)
 fn c_physics(a) {
     if len(a) == 0 { os_launch("/system/apps/physics.q", []) return nil }
@@ -1584,19 +1779,135 @@ fn draw_job(t, w, h) {
     win_text(x + 3, y + 6, "Esc cancels", t["dim"], t["bg"])
 }
 
+fn shortcut_sections() {
+    return [
+        ["general", "EVERYWHERE", [
+            ["Shift+Tab", "go back to the previous app (both stay open; press it again to come back)"],
+            ["Shift+Ctrl", "tap Shift and Ctrl together: the list of open apps - Up/Down or Tab choose, Enter switches, Esc cancels, 1-9 picks one, or click an app"],
+            ["Ctrl+Q", "Logout / Reboot / Shutdown buttons (each one asks you to confirm first)"],
+            ["Ctrl+T", "inside an app: a Terminal on the right-hand side. Ctrl+T or Esc closes it"],
+            ["F10", "lock the session (only your own password unlocks it)"],
+            ["F12", "close the current app (the Terminal itself stays open)"],
+            ["Esc", "cancel a running task or an unfinished command"]]],
+        ["terminal", "THE TERMINAL", [
+            ["Up / Down", "earlier / later commands"],
+            ["Tab", "open Auto Complete (then Up/Down, Enter)"],
+            ["PgUp / PgDn", "scroll"],
+            ["Ctrl+L", "clear the screen"],
+            ["Ctrl+C   Ctrl+V", "cancel the line / paste"],
+            ["", "Short names that open apps:  ed  comp  composer  compose  physics  phys  site  webdev  sprite  model  files  hexcolor"]]],
+        ["editor", "THE EDITOR", [
+            ["Ctrl+S   Ctrl+P", "save / save as"],
+            ["Ctrl+O   Ctrl+F", "open a file / find"],
+            ["Ctrl+Z   Ctrl+Y", "undo / redo"],
+            ["Ctrl+A   Ctrl+L", "select everything / select the line"],
+            ["Alt+C", "save a .q program and open it in the Compiler"],
+            ["Alt+I", "the Insert tool (HTML, sprite and model phrases)"],
+            ["Alt+H", "sideways scrolling: smooth or whole pages"],
+            ["Alt+K", "check a sprite or model file"],
+            ["Alt+Q   Alt+D   Alt+S", "in .txt files: spelling suggestions / add a word / spell check on or off"],
+            ["F5", "open a .qsp sprite or .qm3 model in its editor"]]],
+        ["compiler", "THE COMPILER", [
+            ["F6  or  C", "Compile Check: find the mistakes, run nothing, write nothing"],
+            ["F5  or  R", "compile and run (a program with a draw function starts as an app)"],
+            ["F7  or  B", "compile to a .qc file on your computer"],
+            ["F8  or  L", "the stack-code listing"],
+            ["Up / Down", "choose the next problem"],
+            ["Enter  or  E", "open the Editor at the problem"],
+            ["O", "open another program"],
+            ["F1   Esc", "help / close"]]],
+        ["composer", "THE MUSIC COMPOSER", [
+            ["A - G", "type a note   (1-6 pick the length, . dotted, T triplet, Z / X octave, # sharp, Space a rest)"],
+            ["Up / Down", "change the last note a semitone"],
+            ["[  ]", "change the last note's length"],
+            ["W", "type the words under the notes"],
+            ["Enter   P", "play from the start / from the cursor"],
+            ["F2", "title, artist, tempo, meter, voice, volume, loop"],
+            ["Ctrl+S   Ctrl+Z   Ctrl+Y", "save / undo / redo"]]],
+        ["physics", "THE PHYSICS LAB", [
+            ["1 - 0", "pick a tool: Select Hand Circle Box Triangle Ground Hinge Rod Rope Spring"],
+            ["Space   .   R", "play or pause / one step / put everything back"],
+            ["Enter   Del   D", "the body's details / remove it / copy it"],
+            ["V   C   G", "speed arrows / contact points / grid"],
+            ["[  ]   +  -   F", "slower / faster, zoom, fit the whole scene"],
+            ["F2", "gravity and the scene name"],
+            ["Ctrl+S P O N   Ctrl+Z Y", "save / save as / open / new, undo / redo"]]],
+        ["website", "THE WEBSITE DEVELOPER", [
+            ["Up / Down", "choose a site or a file (PgUp / PgDn / Home / End jump)"],
+            ["Enter   E", "open the site, or edit the file in the Editor"],
+            ["N", "new site, or new file inside a site"],
+            ["P", "preview the site"],
+            ["U", "publish the site to Cloudflare Pages"],
+            ["X", "copy the site to a folder on your computer"],
+            ["S", "settings: Cloudflare account, token, images folder"],
+            ["D   Delete", "delete the chosen file (asks first)"],
+            ["Esc   Backspace", "go back / close"]]],
+        ["sprite", "THE SPRITE EDITOR", [
+            ["Arrows   Space", "move the cursor / paint (a mouse click or drag paints too)"],
+            ["P  E  F  I  M", "pencil / eraser / fill / colour picker / mirror"],
+            ["L  B  J  G", "line / rectangle / circle / outline or filled   (Q removes the last shape, K turns shapes into pixels)"],
+            ["1 - 9   [  ]", "choose a colour / previous or next colour"],
+            ["X   C", "see-through colour / add a colour"],
+            [",  .   PgUp  PgDn", "previous / next frame"],
+            ["N  U  D  R", "new frame / copy frame / delete frame / rename frame"],
+            ["A   V", "make an animation / preview another animation"],
+            ["Ctrl+arrows   H", "shift the picture / flip it"],
+            ["W   O   Z", "canvas size / onion skin / zoom"],
+            ["Ctrl+S  O  Z  Y", "save / open / undo / redo"],
+            ["T   F1   Esc", "sprite name / help / quit"]]],
+        ["modeleditor", "THE MODEL EDITOR", [
+            ["Tab   1 - 6", "change the list: Points, Faces, Lines, Parts, Colours, Anims"],
+            ["[  ]   PgUp  PgDn", "choose the previous / next item"],
+            ["Arrows   + -   0", "turn the model / zoom / reset the view"],
+            ["M   R   G", "solid or wire / spin / show points"],
+            ["x X  y Y  z Z", "move the chosen point down / up by the step   (,  . change the step, E types exact numbers)"],
+            ["A   U   D", "new point / copy of the point / delete"],
+            ["Space   F   L", "pick points in order / make a face from them / make a line   (Esc clears the picks)"],
+            ["C   R   P", "on a face: next colour / turn it round / move it to the current part"],
+            ["N   E   Enter", "colours, parts and anims: new / edit (pivot) / use it"],
+            [":", "the command line (scale 2, move 0 1 0, rotate y 45, mirror x, add sphere ...)"],
+            ["Ctrl+S  O  Z  Y", "save / open / undo / redo"],
+            ["T   V   F1   Esc", "model name / open in the viewer / help / quit"]]],
+        ["modelviewer", "THE MODEL VIEWER", [
+            ["Arrows   ,  .", "turn the model / roll it"],
+            ["+  -   0", "zoom / reset the view"],
+            ["M   S", "solid, wire or both / shading on or off"],
+            ["R   A   Space", "spin / next animation / play the animation"],
+            ["E   L", "edit in the Model Editor / back to the list"],
+            ["F1   Esc", "help / back to the list (Esc again closes)"]]],
+        ["hexcolor", "HEX COLOR", [
+            ["Click a bar   Up / Down", "set a colour channel / choose the red, green or blue bar"],
+            ["Left / Right", "change the chosen channel by 1 (PgUp / PgDn by 16, Home / End = 0 / 255)"],
+            ["C  R  P  N", "copy the colour as hex / rgb() / plain r, g, b / its CSS name"],
+            ["Tab   /", "type a hex code (#ff8800), rgb(255, 136, 0), 255 136 0 or a colour name; the list of names filters as you type"],
+            ["Enter", "apply the chosen name"],
+            ["Esc", "clear the text box / close"]]],
+        ["files", "FILES", [
+            ["Enter", "open the file or folder (a .q opens in the Editor, .qav in the Composer, .qph in the Physics Lab)"],
+            ["E   P", "edit / play a song in the Jukebox"],
+            ["I", "install a .q program"],
+            ["N   V   Delete", "new folder / paste / delete"]]]
+    ]
+}
+
 fn c_shortcuts(a) {
-    out("KEYBOARD SHORTCUTS", "ok")
-    out("  Shift+Tab     go back to the previous app (both stay open; press it again to come back)", "plain")
-    out("  Shift+Ctrl    tap Shift and Ctrl together: the list of open apps - Up/Down or Tab choose,", "plain")
-    out("                Enter switches, Esc cancels, 1-9 picks one, or click an app", "plain")
-    out("  Ctrl+Q        Logout / Reboot / Shutdown buttons (each one asks you to confirm first)", "plain")
-    out("  Ctrl+T        inside an app: a Terminal on the right-hand side. Ctrl+T or Esc closes it", "plain")
-    out("  F12           close the current app (the Terminal itself stays open)", "plain")
-    out("  Esc           cancel a running task or an unfinished command", "plain")
-    out("In the Terminal:", "ok")
-    out("  Up / Down     earlier / later commands      Tab        open Auto Complete (then Up/Down, Enter)", "plain")
-    out("  PgUp / PgDn   scroll                        Ctrl+L     clear the screen", "plain")
-    out("  Ctrl+C        cancel the line               Ctrl+V     paste", "plain")
+    let secs = shortcut_sections()
+    let word = ""
+    if len(a) > 0 { word = join(a, " ") }
+    let shown = pick_sections(secs, word)
+    if len(shown) == 0 {
+        out("There is no shortcut section called '" + word + "'.", "err")
+        out("Sections:  " + section_ids(secs), "plain")
+        return nil
+    }
+    if word == "" {
+        out("KEYBOARD SHORTCUTS", "ok")
+        out("Type  shortcuts <section>  to see just one:  " + section_ids(secs), "dim")
+    }
+    for s in shown {
+        heading(s[1])
+        rows_out(s[2], 26)
+    }
 }
 
 fn gb_text(n) {
@@ -1738,6 +2049,7 @@ fn run_line(line) {
     else if cmd == "unmount" or cmd == "umount" or cmd == "eject" { c_unmount(rest) }
     else if cmd == "music" { c_music(rest) }
     else if cmd == "play" { c_play(rest) }
+    else if cmd == "comp" { c_comp(rest) }
     else if cmd == "composer" or cmd == "compose" { c_composer(rest) }
     else if cmd == "physics" or cmd == "phys" { c_physics(rest) }
     else if cmd == "clear" or cmd == "cls" { clear_screen() }

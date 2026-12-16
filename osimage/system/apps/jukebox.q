@@ -1,5 +1,6 @@
 # name: Jukebox
 # icon: J
+# group: MEDIA
 # version: 1.0
 # size: 100x33
 # desc: Plays .qav songs - one voice, with lyrics that follow the notes and little text pictures (ENTER plays, SPACE pauses, E edits in the Music Composer)

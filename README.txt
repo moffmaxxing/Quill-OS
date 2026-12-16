@@ -21,14 +21,14 @@ FIRST START
   You create an account (a password is optional). After that you log in with it.
   You land on the COMMAND LINE (the home screen). Type Help. Commands ignore capital letters.
   Apps run FULL SCREEN, one at a time, so there are no windows to flicker or lose.
-    * Type an app's name (Editor, Files, Calculator, Chess, Checkers, Tetris, Adventure, Task Manager, Installer, Settings) or Run <name>.
+    * Type an app's name (Editor, Files, Calculator, Chess, Checkers, Adventure, Compiler, Task Manager, Installer, Settings) or Run <name>.
     * F12 (or the [F12 Exit] button at the top right) closes the app and returns to what you were doing.
     * Apps started from an app stack up; closing one returns to the one below.
   Listings are clickable: click a file name (it opens in the Editor) or a folder (it opens the listing).
   The look is a 16-colour blue-and-yellow screen; Settings (or "Theme classic|dark|amber") changes it.
 
 BUILT-IN APPS
-  Editor   Files   Calculator   Chess   Checkers   Tetris   Adventure   Task Manager   Installer   Settings   (the command line is the home screen)
+  Editor   Compiler   Files   Calculator   Hex Color   Chess   Checkers   Adventure   Task Manager   Installer   Settings   (the command line is the home screen)
 
 THE DISK
   All your files and installed apps live in ONE file:  %APPDATA%\QuillOS\quillos.disk
@@ -59,7 +59,7 @@ LIMITS
   against the engine (Easy/Normal/Hard/Master) or a friend. Same keys and buttons as Chess. Master can think up to ~12 s.
   Moves are written with the standard 1-32 square numbers (e.g. 21-17, 22x13).
 
-  TETRIS: type "Tetris". Left/Right move, Down soft drop, D rotate counter-clockwise, F rotate clockwise, P pause, Esc menu.
+  TETRIS (no longer built in - install the separate tetris.q with Install): type "Tetris". Left/Right move, Down soft drop, D rotate counter-clockwise, F rotate clockwise, P pause, Esc menu.
   Mode A: endless, start level 0-9, level rises every 10 lines (NES speeds and scoring).
   Mode B: clear 25 lines, start level 0-9, height 0-5 (height H starts with H x 3 rows of random blocks). Best scores are
   saved in your home folder (tetris.sav). Needs a window of at least 80 x 24.
@@ -125,7 +125,7 @@ LIMITS
   * RESTART: type  Restart  (or Reboot) to restart Quill OS.
 
   SOUND REPAIR: if sound ever stops working, type  Sound reset  (restarts the audio without closing Quill OS).
-  GAME SOUNDS (new): Tetris, Chess, Checkers and Adventure now have sound effects (moves, captures, check, line clears,
+  GAME SOUNDS (new): Chess, Checkers and Adventure (and Tetris, if installed) now have sound effects (moves, captures, check, line clears,
   dragons, gates...). They follow the Mute / Volume settings - type  Mute  in the terminal to silence them.
   MUSIC PLAYER (new): type  Player  - plays mp3 / wav (and ogg if your Windows can; see below) from the /media folder,
   which is your real Music folder shown read-only inside Quill OS.  Change it with  Media C:\path\to\music  (Media off to clear).
@@ -200,7 +200,7 @@ NEW IN 3.0 - SPELLING IN THE EDITOR (.txt files only)
 * ALT Q  suggestions for the word at the cursor (corrections for a misspelled word, with "+ Add to dictionary" as the last row).
 * ALT D  adds the word at the cursor to your personal dictionary: /home/<you>/personal_dictionary.txt (one word per line,
          you can edit it like any text file). Names and Quill words then stop being flagged.
-* ALT C  turns spell checking on or off (remembered).
+* ALT S  turns spell checking on or off (remembered).  ALT C opens a .q program in the Compiler.
 * UK English is the default. Settings -> Spelling (key L) switches the Editor between UK and US English.
 * The word list is compressed in the read-only /system folder (/system/dict/words.z), so it does not use the virtual disk. It is
   decompressed in memory the first time the Editor is opened in a session; it is never written back.
@@ -330,6 +330,22 @@ A new app, Paint (Start menu, or type  Paint  in the terminal).  Draw with the m
     PNG  keeps transparency.
 * The mouse now reports dragging and button release to apps that ask for it (a line  # mouse: drag  at the top of the app).
 
+
+NEW IN 5.3
+----------
+  - COMPILER (type  comp;  in the Editor press ALT C on a .q program): modelled after the TempleOS compiler. It prints the
+    passes (reading, parsing, checking, optimizing, writing), then every problem with its line and the line of code, and Enter
+    takes you to the problem in the Editor. F6 is COMPILE CHECK: it finds the mistakes and runs nothing and writes nothing.
+    F5 compiles and runs (a program with a draw function starts as an app), F7 writes a .qc file to
+    Documents\Quill\Compiled on your computer, F8 shows the stack-code listing.  In the Terminal:  comp [file]  and
+    comp check <file>  (prints the result in the Terminal).
+  - The Editor's ALT C now opens the Compiler; turning spell check on or off in .txt files moved to ALT S.
+  - Help, Apps and Shortcuts are now split into sections with headings (type  help files,  apps games,  shortcuts editor  to see
+    just one section).  Apps are grouped: SYSTEM, WRITE & PROGRAM, CREATE, MEDIA, TOOLS, GAMES, and your installed apps.
+    An app puts itself in a section with a  # group:  line at the top.
+  - HEX COLOR (type  hexcolor) is now built in, in the TOOLS section: RGB sliders, hex / rgb() codes to copy, all 148 CSS colour names.
+  - Shortcuts now also lists the Website Developer, Sprite Editor, Model Editor, Model Viewer and Hex Color (type  shortcuts sprite).
+  - TETRIS is no longer built in. It is supplied as a separate file, tetris.q: type  Install  and pick it to add it back.
 
 NEW IN 5.2
 ----------

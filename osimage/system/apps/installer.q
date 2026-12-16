@@ -1,5 +1,6 @@
 # name: Installer
 # icon: I
+# group: SYSTEM
 # version: 1.0
 # size: 70x22
 # mode: center

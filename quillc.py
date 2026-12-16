@@ -87,9 +87,9 @@ class _Scope:
 
 
 class Analyzer:
-    def __init__(self):
+    def __init__(self, extra=None):
         self.diags = []                                  # (severity, line, message)
-        self.builtins = _builtin_names()
+        self.builtins = _builtin_names() | set(extra or ())     # extra: names the host (Quill OS) adds
         self.line = 0
         self.loop_depth = 0
 
@@ -245,8 +245,8 @@ class Analyzer:
                 self.warn("division by zero" if n[1] == "/" else "modulo by zero")
 
 
-def analyze(ast):
-    a = Analyzer()
+def analyze(ast, extra=None):
+    a = Analyzer(extra)
     g = _Scope(None, "global")
     a.block(ast, g)
     return sorted(a.diags, key=lambda d: (d[1], d[0] != "error"))
@@ -415,7 +415,7 @@ def _jsonable(n):
     return n
 
 
-def compile_source(src, filename="<input>", optimize_on=True, force=False):
+def compile_source(src, filename="<input>", optimize_on=True, force=False, extra=None):
     """Full pipeline. Never raises for user mistakes or internal problems.
 
     Returns dict: ok, ast, stats, diagnostics, meta, fatal.
@@ -439,7 +439,7 @@ def compile_source(src, filename="<input>", optimize_on=True, force=False):
         result["fatal"] = True
         return result
     try:
-        diags = analyze(ast)
+        diags = analyze(ast, extra)
     except RecursionError:
         diags = [("warning", 0, "the program is nested too deeply to check completely")]
     except Exception as e:                                   # pragma: no cover - defensive

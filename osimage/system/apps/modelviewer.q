@@ -1,5 +1,6 @@
 # name: Model Viewer
 # icon: 3
+# group: MEDIA
 # version: 1.0
 # size: 100x33
 # mouse: drag

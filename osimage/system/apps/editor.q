@@ -1,8 +1,9 @@
 # name: Editor
 # icon: E
+# group: WRITE & PROGRAM
 # version: 1.4
 # size: 78x24
-# desc: Text and website editor (CTRL S saves, CTRL Z / Y undo and redo, CTRL A / L select, ALT H sideways scroll, CTRL P saves as, Auto Complete, ALT I inserts HTML / sprite / model phrases, F5 opens .qsp sprites and .qm3 models, ALT K checks them, ALT Q spelling in .txt)
+# desc: Text and website editor (CTRL S saves, CTRL Z / Y undo and redo, CTRL A / L select, ALT H sideways scroll, CTRL P saves as, Auto Complete, ALT I inserts HTML / sprite / model phrases, F5 opens .qsp sprites and .qm3 models, ALT K checks them, ALT C compiles .q programs, ALT Q spelling in .txt, ALT S spell check on/off)
 
 let lines = [""]
 let path = ""
@@ -115,6 +116,15 @@ fn init(args) {
             path = args[0]
             msg = "New file " + path + " (created when you save)"
             win_title("Editor - " + path)
+        } else if len(args) > 1 {
+            # a second argument is a line number to go to (the Compiler sends you to the problem)
+            let ln = os_try(num, [args[1]])
+            if ln["ok"] {
+                cy = max(0, min(len(lines) - 1, floor(ln["value"]) - 1))
+                cx = 0
+                want = 0
+                msg = "Line " + str(cy + 1)
+            }
         }
     }
 }
@@ -544,6 +554,22 @@ fn is_txt() {
     return lower(ext_of(path)) == ".txt"
 }
 
+fn is_quill() {
+    if path == "" { return false }
+    return lower(ext_of(path)) == ".q"
+}
+
+# ALT C: save the program, then open it in the Compiler (F5 runs it there, F6 checks it without running it)
+fn open_compiler() {
+    if not is_quill() {
+        msg = "ALT C compiles Quill programs (.q files).  Spell check on / off is ALT S"
+        return nil
+    }
+    if dirty { do_save() }
+    if dirty { return nil }
+    os_launch("/system/apps/compiler.q", [path])
+}
+
 fn spell_active() { return spell_ok and spell_on and is_txt() }
 
 # website files get HTML / CSS / JavaScript Auto Complete and the Insert tool: "html" | "css" | "js" | ""
@@ -779,7 +805,7 @@ fn menu_update() {
 fn spell_guard() {
     if not is_txt() { msg = "Spelling tools work in .txt files only" return false }
     if not spell_ok { msg = "The dictionary is not available" return false }
-    if not spell_on { msg = "Spell check is off (ALT C turns it on)" return false }
+    if not spell_on { msg = "Spell check is off (ALT S turns it on)" return false }
     return true
 }
 
@@ -841,7 +867,7 @@ fn spell_add_here() {
     close_menu()
 }
 
-# ALT C
+# ALT S
 fn spell_toggle() {
     if not is_txt() { msg = "Spell check works in .txt files only" return nil }
     if not spell_ok { msg = "The dictionary is not available" return nil }
@@ -948,7 +974,8 @@ fn on_key(k) {
     if (k == "alt-k") and (is_qav() or is_qsp() or is_qm3()) { qv_check() return nil }
     if k == "alt-q" { spell_suggest() return nil }
     if k == "alt-d" { spell_add_here() return nil }
-    if k == "alt-c" { spell_toggle() return nil }
+    if k == "alt-c" { open_compiler() return nil }
+    if k == "alt-s" { spell_toggle() return nil }
     if k == "alt-i" { open_insert() return nil }
     if k == "tab" and len(m_items) > 0 and menu_on() { m_focus = true m_sel = 0 return nil }
     if k == "ctrl-s" { do_save() return nil }
@@ -1202,6 +1229,7 @@ fn draw() {
     else if w >= 78 and is_qm3() { info = " CTRL S Save  CTRL F Find  F5 Model Editor  ALT K Check  ALT I Insert  ESC Quit" }
     else if w >= 78 and is_qsp() { info = " CTRL S Save  CTRL F Find  F5 Sprite Editor  ALT K Check  ALT I Insert  ESC Quit" }
     else if w >= 78 and code_kind() != "" { info = info + "  ALT I Insert" }
+    if w >= 78 and is_quill() { info = info + "  ALT C Compile" }
 
     let sp_on = spell_active()
     if os_spell_gen() != sp_gen {

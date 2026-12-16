@@ -1,5 +1,6 @@
 # name: Physics Lab
 # icon: P
+# group: CREATE
 # version: 1.0
 # size: 100x33
 # mouse: drag
@@ -230,7 +231,7 @@ fn do_save() {
 }
 
 # ---------------------------------------------------------------- running ------
-fn play() {
+fn start_run() {
     if wid == 0 { say("The scene cannot be built - fix it first") return nil }
     if state == "edit" { rebuild() }
     state = "run"
@@ -257,7 +258,7 @@ fn reset() {
 
 fn toggle_play() {
     if state == "run" { pause() }
-    else { play() }
+    else { start_run() }
 }
 
 fn step_once() {
@@ -280,7 +281,6 @@ fn tick() {
 
 # ---------------------------------------------------------------- making and changing things ------
 fn make_shape(kind, x0, y0, x1, y1, dragged) {
-    let o = {}
     let ax = abs(x1 - x0)
     let ay = abs(y1 - y0)
     let b = nil
@@ -704,7 +704,6 @@ fn pf_apply() {
     }
     if pf["joint"] >= 0 {
         let j = scene["joints"][pf["joint"]]
-        let keep = phys_copy(scene)
         j["length"] = max(0.05, to_num(pf_get("length")))
         if j["kind"] == "spring" {
             j["k"] = max(0.1, to_num(pf_get("k")))

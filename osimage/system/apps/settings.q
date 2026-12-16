@@ -1,5 +1,6 @@
 # name: Settings
 # icon: S
+# group: SYSTEM
 # version: 1.1
 # size: 60x25
 # mode: center

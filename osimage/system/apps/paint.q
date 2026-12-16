@@ -1,5 +1,6 @@
 # name: Paint
 # icon: P
+# group: CREATE
 # version: 1.0
 # size: 100x33
 # mouse: drag

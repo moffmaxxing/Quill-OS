@@ -1,5 +1,6 @@
 # name: Calculator
 # icon: C
+# group: TOOLS
 # version: 1.0
 # size: 34x19
 # mode: center

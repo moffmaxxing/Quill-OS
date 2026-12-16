@@ -1,5 +1,6 @@
 # name: Chess
 # icon: K
+# group: GAMES
 # version: 1.0
 # size: 100x33
 # desc: Chess against an engine (4 levels) or a friend - mouse or keyboard

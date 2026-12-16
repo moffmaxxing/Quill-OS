@@ -1,5 +1,6 @@
 # name: Player
 # icon: M
+# group: MEDIA
 # version: 1.0
 # size: 100x33
 # desc: Media player - mp3, wav and more from your real music folder (shown as /media)

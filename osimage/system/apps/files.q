@@ -1,5 +1,6 @@
 # name: Files
 # icon: F
+# group: SYSTEM
 # version: 1.0
 # size: 100x33
 # desc: File manager - browse, copy, move, rename, delete, install

@@ -1,5 +1,6 @@
 # name: Task Manager
 # icon: M
+# group: SYSTEM
 # version: 1.0
 # size: 100x33
 # desc: See running apps and end the ones that misbehave (Del / E ends a task, S / P N T C A sort, R reverses, F1 lists the keys)

@@ -1,5 +1,6 @@
 # name: Adventure
 # icon: A
+# group: GAMES
 # version: 1.0
 # size: 100x33
 # desc: Adventure - find keys, open the castles, slay dragons and bring the chalice home

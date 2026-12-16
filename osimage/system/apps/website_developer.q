@@ -1,5 +1,6 @@
 # name: Website Developer
 # icon: W
+# group: WRITE & PROGRAM
 # version: 1.0
 # size: 100x33
 # desc: Build a website: edit its files, preview it, publish it to Cloudflare Pages

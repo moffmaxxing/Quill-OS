@@ -1,5 +1,6 @@
 # name: Checkers
 # icon: C
+# group: GAMES
 # version: 1.0
 # size: 100x33
 # desc: Checkers (draughts) against an engine (4 levels) or a friend - forced captures, multi-jumps, kings
