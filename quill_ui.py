@@ -160,6 +160,50 @@ def rect(x, y, w, h, bg=None):
     return None
 
 
+def paint(items):
+    """Paint text straight onto the screen, right now, without touching the drawing buffer.
+    items = [(x, y, text, fg, bg), ...].  The covered cells are marked unknown, so the next normal flush
+    repaints them (whatever was painted here vanishes by itself)."""
+    if not _active:
+        return None
+    _ensure()
+    cols, rows = _state["size"]
+    out = []
+    for x, y, s, fg, bg in items:
+        x, y, s = int(x), int(y), str(s)
+        if CHAR_MAP is not None:
+            s = s.translate(CHAR_MAP)
+        if y < 0 or y >= rows or x < 0 or x >= cols:
+            continue
+        s = s[: cols - x]
+        for i in range(len(s)):
+            _shown[y][x + i] = None
+        out.append(f"\033[{y + 1};{x + 1}H{_sgr(_rgb(fg), _rgb(bg))}{s}\033[0m")
+    if out:
+        sys.stdout.write("".join(out))
+        sys.stdout.flush()
+    return None
+
+
+def overlay(x, y, s, fg=None, bg=None):
+    return paint([(x, y, s, fg, bg)])
+
+
+def poll_keys():
+    """Non-blocking: the keys typed since the last call (other events are dropped).  Used by the busy box, which
+    runs while an app is stuck and so can not wait for events the normal way."""
+    if not _active:
+        return []
+    ev = list(_pending)
+    _pending.clear()
+    for _ in range(32):
+        more = _win_read(0) if IS_WIN else _posix_read(0)
+        if not more:
+            break
+        ev.extend(more)
+    return [e.get("key") for e in ev if e.get("type") == "key"]
+
+
 def flush():
     if _active:
         _ensure()
@@ -278,6 +322,7 @@ def wait(timeout_ms=None):
             return _pending.pop(0)
         sz = _size()
         if sz != _state["size"]:
+            sz = _size()
             _state["size"] = sz
             sys.stdout.write("\033[2J")
             _ensure()

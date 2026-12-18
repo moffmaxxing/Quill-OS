@@ -6,7 +6,7 @@ REM  Keep this whole folder together; the .exe appears in the "dist" folder.
 REM ---------------------------------------------------------------------------
 cd /d "%~dp0"
 
-for %%F in (quillos.py quill.py quill_ui.py quillc.py qfiles.py qbrowser.py qout.py qconsole.py qdbg_core.py qsound.py qaudio.py qusb.py qchars.py qsingle.py qspell.py qsite.py qhtml.py qav.py qcompose.py qphysics.py qerrors.py qsprite.py qmodel.py qboot.py qclose.py qbackup.py qkernel.py qpaint.py qstats.py make_icon.py osimage\system\boot.q) do (
+for %%F in (quillos.py quill.py quill_ui.py quillc.py qfiles.py qbrowser.py qout.py qconsole.py qdbg_core.py qsound.py qaudio.py qusb.py qchars.py qsingle.py qspell.py qsite.py qhtml.py qav.py qcompose.py qphysics.py qerrors.py qsprite.py qmodel.py qboot.py qclose.py qbackup.py qkernel.py qpaint.py qscreen.py qstats.py make_icon.py osimage\system\boot.q) do (
     if not exist "%%F" (
         echo Missing file: %%F  - keep the whole QuillOS folder together.
         pause

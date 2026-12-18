@@ -1109,8 +1109,17 @@ fn on_wheel(ev) {
     app_event(e, {"type": ev["type"], "delta": ev["delta"], "x": x - a[0], "y": y - a[1]})
 }
 
+fn toggle_screen() {
+    let r = sys_screen("toggle")
+    if r["ok"] {
+        if r["mode"] == "full" { notify("Fullscreen " + str(r["cols"]) + "x" + str(r["rows"]) + "  (F11 = back)") }
+        else { notify("Window mode " + str(r["cols"]) + "x" + str(r["rows"])) }
+    } else { notify("Fullscreen is not available in this window - type  fullscreen  for why") }
+}
+
 fn on_key(k) {
     if switcher != nil { switcher_key(k) return nil }
+    if k == "f11" { toggle_screen() return nil }
     if k == "shift-tab" { close_side() switch_back() return nil }
     if k == "ctrl-shift" { open_switcher() return nil }
     if k == "ctrl-q" { power_menu() return nil }

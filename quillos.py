@@ -44,6 +44,7 @@ import qboot
 import qclose
 import qbackup
 import qpaint
+import qscreen
 import qsite
 import qspell
 import quill
@@ -51,10 +52,13 @@ import quill_ui as ui
 import quillc
 from quill import Interpreter, Parser, QuillError, fmt, lex
 
-VERSION = "5.3"
+VERSION = "5.4"
 WANT_COLS, WANT_ROWS = 100, 34
 DEFAULT_LIMIT = 16 * 1024 * 1024
 MAX_LIMIT = 128 * 1024 * 1024
+BUSY_BOX_AFTER = 1.5                     # seconds before the full-screen "System is busy" box replaces the small tag
+BUSY_BOX_BUDGET = 10.0                   # seconds the box waits before it stops the program by itself (any key = another stretch)
+BUSY_AFTER = 0.5                         # seconds into one app call before the yellow BUSY tag appears in the top bar
 CALL_BUDGET = 3.0                       # seconds one app call may take before the app is stopped
 BAD_NAME = set('\\:*?"<>|\0')
 
@@ -556,6 +560,92 @@ class VFS:
 
 
 # ============================================================================ processes
+class SystemTask:
+    """A slow job the OS itself does (restoring a backup, wiping a disk ...).  Use as:  with SystemTask(kernel, "Restoring ...") as t:
+    t.step(10, 40, "Decrypting")  ...   If it lasts more than BUSY_AFTER seconds a labelled "System is busy" box with a progress bar
+    is painted by a helper thread (the work itself blocks the main thread).  It can not be cancelled, and while it runs the
+    calling app's 3 s safety stop is paused."""
+
+    def __init__(self, kernel, title, test=False):
+        self.k, self.title, self.test = kernel, title, test
+        self.stage, self.lo, self.hi, self.pct = "", 0, 100, 0.0
+        self.t0 = 0.0
+        self.stop = threading.Event()
+        self.thread = None
+        self.shown = False
+        self.saved = (False, 0.0)
+
+    def step(self, lo, hi, text):
+        self.stage, self.lo, self.hi = text, float(lo), float(hi)
+        self.pct = max(self.pct, self.lo)
+
+    def __enter__(self):
+        self.t0 = time.perf_counter()
+        self.saved = (self.k.in_dialog, self.k.dialog_end)
+        self.k.in_dialog = True                      # the calling app's safety stop must not fire during this job
+        self.thread = threading.Thread(target=self._paint_loop, daemon=True)
+        self.thread.start()
+        return self
+
+    def __exit__(self, *exc):
+        self.stop.set()
+        if self.thread is not None:
+            self.thread.join(1.0)
+        self.k.in_dialog = self.saved[0]
+        self.k.dialog_end = time.time()
+        if self.shown:
+            try:
+                import quill_ui
+                quill_ui.invalidate()
+                quill_ui.poll_keys()                 # keys typed while it was working are dropped, like Windows 9x
+            except Exception:
+                pass
+        return False
+
+    def _paint_loop(self):
+        try:
+            import quill_ui
+        except Exception:
+            return
+        while not self.stop.wait(0.15):
+            el = time.perf_counter() - self.t0
+            if el < BUSY_AFTER:
+                continue
+            # creep towards the end of the current stage so the bar never looks frozen
+            self.pct = min(self.hi - 1, self.pct + max(0.2, (self.hi - self.pct) * 0.04))
+            try:
+                quill_ui.paint(self.items(quill_ui, el, not self.shown))
+                self.shown = True
+            except Exception:
+                return
+
+    def items(self, ui, el, full):
+        cols, rows = ui._state["size"]
+        BG, FG, YEL, CY, DIM = "#0000aa", "#ffffff", "#ffff55", "#55ffff", "#aaaaaa"
+        w = max(30, min(cols - 4, 58))
+        h = 10
+        x0, top = max(0, (cols - w) // 2), max(1, (rows - h) // 2)
+        left = x0 + 3
+        out = []
+        if full:
+            out.append((x0, top, "┌" + "─" * (w - 2) + "┐", FG, BG))
+            for y in range(1, h - 1):
+                out.append((x0, top + y, "│" + " " * (w - 2) + "│", FG, BG))
+            out.append((x0, top + h - 1, "└" + "─" * (w - 2) + "┘", FG, BG))
+            out.append((x0 + 1, top, (" System is busy" + ("  (TEST)" if self.test else "")).ljust(w - 2), BG, YEL))
+            out.append((left, top + 2, str(self.title)[: w - 6], FG, BG))
+            out.append((left, top + 8, "Please wait - this cannot be cancelled safely."[: w - 6], DIM, BG))
+        out.append((left, top + 4, str(self.stage).ljust(w - 6)[: w - 6], CY, BG))
+        bw = w - 6 - 5
+        filled = int(bw * min(1.0, self.pct / 100.0))
+        out.append((left, top + 6, "█" * filled, YEL, BG))
+        out.append((left + filled, top + 6, "░" * (bw - filled), YEL, BG))
+        out.append((left + bw + 1, top + 6, ("%d%%" % int(self.pct)).rjust(4), FG, BG))
+        tag = " # BUSY %.1fs " % el
+        out.append((cols - len(tag), 0, tag, BG, YEL))
+        return out
+
+
 class Proc:
     def __init__(self, pid, path, name, meta):
         self.pid, self.path, self.name, self.meta = pid, path, name, meta
@@ -569,6 +659,7 @@ class Proc:
         self.started = time.time()
         self.busy = False
         self.fast = False
+        self.test_busy = None                     # set by  test busy : the next call pretends to hang
 
 
 def parse_meta(text, filename):
@@ -618,6 +709,7 @@ class Kernel:
         except (ValueError, QuillError):
             self.fps_cap = 0
         self.apply_chars_fix()
+        self.apply_saved_screen_mode()          # start in fullscreen / maximized again if it was left that way
         self.notices = []                       # boxes the desktop should show: {"title", "text", "restart"}
         self.apply_resize_marker(silent=True)   # a disk size chosen in the Installer while Quill OS was closed
         self.site = qsite.Site()
@@ -626,6 +718,7 @@ class Kernel:
         self.qavdict = qav.QavDict(os.path.join(rom_dir(), "dict", "qav.z"))      # Auto Complete / Insert for .qav song files
         self.qav_cache = {}
         self.key_pending = getattr(prev, "key_pending", "") if prev is not None else ""   # new recovery key not yet copied
+        self.busy_test_result = ""              # outcome of the last  test busy  (the Terminal picks it up)
         self.in_dialog = False                  # a real-computer dialog (the file picker) is open: the app is waiting for YOU
         self.dialog_end = 0.0
         self.running_exec = None
@@ -1527,6 +1620,9 @@ class Kernel:
                 return None
         v["os_key_held"] = _key_held
         v["os_exit"] = lambda: proc.reqs.append({"op": "close"})
+        v["os_test_busy"] = lambda target="", seconds=12, save=False: self.test_busy(proc, target, seconds, save)
+        v["os_test_busy_result"] = self.take_busy_test_result
+        v["os_screen"] = lambda mode="status": self.screen_mode(mode)
         v["os_kill"] = lambda pid: proc.reqs.append({"op": "kill", "pid": int(pid)})
         v["os_notify"] = lambda s: proc.reqs.append({"op": "notify", "text": str(s)[:80]})
         v["os_kernel"] = lambda: proc.reqs.append({"op": "kernel"})
@@ -1558,15 +1654,42 @@ class Kernel:
             if self.in_dialog or time.time() - self.dialog_end < CALL_BUDGET:
                 arm()
                 return
+            if clock["box"]:                      # the "System is busy" box is up: it has its own, longer deadline
+                arm()
+                return
             proc.interp.interrupted = True
 
         t0 = time.perf_counter()
+        clock = {"t": t0, "last": 0.0, "box": False, "deadline": 0.0, "why": "", "test": None}
+        spin = "|/-\\"
+
+        def beat():
+            # called by the app's interpreter every ~2000 statements: BUSY tag after BUSY_AFTER s, full box after BUSY_BOX_AFTER s
+            now = time.perf_counter()
+            if self.in_dialog or time.time() - self.dialog_end < 0.5:
+                clock["t"] = now                      # waiting for YOU in the file picker is not "busy"
+                return
+            el = now - clock["t"]
+            if el < BUSY_AFTER or now - clock["last"] < 0.2:
+                return
+            clock["last"] = now
+            if el >= BUSY_BOX_AFTER or clock["box"]:
+                self.busy_box(proc, clock, el)
+            else:
+                self.show_busy_tag(el, spin[int(el * 6) % 4])
+
+        proc.interp.heartbeat = beat
         arm()
         try:
+            tst = proc.test_busy
+            if tst:
+                proc.test_busy = None
+                self.run_busy_test(proc, clock, beat, tst, arm, st)
+                clock.update({"t": time.perf_counter(), "last": 0.0, "box": False, "why": "", "test": None})
             return fn()
         except QuillError as e:
             if e.msg == "interrupted":
-                proc.error = f"not responding (stopped after {CALL_BUDGET:.0f}s)"
+                proc.error = clock["why"] or f"not responding (stopped after {CALL_BUDGET:.0f}s)"
             else:
                 proc.error = f"line {e.line or proc.interp.line}: {e.msg}"
         except (quill.ReturnEx, quill.BreakEx, quill.ContinueEx):
@@ -1584,10 +1707,215 @@ class Kernel:
             st["done"] = True
             if st["timer"] is not None:
                 st["timer"].cancel()
+            proc.interp.heartbeat = None
             proc.interp.interrupted = False
             proc.cpu += time.perf_counter() - t0
             proc.calls += 1
+            if clock["box"]:
+                self.close_busy_box()
+                if proc.error and clock["why"]:            # a real stop: make sure nothing is lost
+                    try:
+                        self.vfs.sync()
+                    except Exception:
+                        pass
         return None
+
+    def show_busy_tag(self, elapsed, spin):
+        """Yellow BUSY tag at the right end of the top bar, painted straight onto the screen (the next normal redraw removes it)."""
+        try:
+            import quill_ui
+            tag = " %s BUSY %.1fs " % (spin, elapsed)
+            cols = quill_ui._state["size"][0]
+            quill_ui.overlay(cols - len(tag), 0, tag, "#0000aa", "#ffff55")
+        except Exception:
+            pass
+
+    # ---- the full-screen "System is busy" box (like Windows 9x) ---------------------------------------------------
+    def busy_box(self, proc, clock, el):
+        """Called from the stuck app's own interpreter.  First call opens the box; later calls refresh the clock,
+        read the keyboard and, on Esc or when the deadline passes, ask the app to stop (clock['why'] says why)."""
+        try:
+            import quill_ui
+        except Exception:
+            return
+        test = clock["test"]
+        first = not clock["box"]
+        if first:
+            clock["box"] = True
+            clock["deadline"] = BUSY_BOX_BUDGET
+            quill_ui.poll_keys()                    # keys typed while the app was stuck must not count as an answer
+        for k in quill_ui.poll_keys():
+            if k == "esc":
+                clock["why"] = "stopped by you (Esc) after %.1fs" % el
+                proc.interp.interrupted = True
+                return
+            clock["deadline"] = el + BUSY_BOX_BUDGET   # any other key: keep waiting, a fresh stretch
+        if el >= clock["deadline"]:
+            clock["why"] = "not responding (stopped after %.0fs)" % clock["deadline"]
+            proc.interp.interrupted = True
+            return
+        try:
+            quill_ui.paint(self.busy_box_items(proc, el, clock["deadline"], test, full=first))
+        except Exception:
+            pass
+
+    def busy_box_items(self, proc, el, deadline, test, full=True):
+        import quill_ui
+        cols, rows = quill_ui._state["size"]
+        BG, FG, YEL, CY, DIM = "#0000aa", "#ffffff", "#ffff55", "#55ffff", "#aaaaaa"
+        name = str(proc.title or proc.name)[:30]
+        w = max(30, min(cols - 4, 76))
+        x0 = max(0, (cols - w) // 2)
+        left = x0 + 3
+        top = max(0, (rows - 17) // 2)
+        items = []
+        if full:
+            for y in range(rows):
+                items.append((0, y, " " * cols, FG, BG))
+            h = 17
+            items.append((x0, top, "┌" + "─" * (w - 2) + "┐", FG, BG))
+            for y in range(1, h - 1):
+                items.append((x0, top + y, "│" + " " * (w - 2) + "│", FG, BG))
+            items.append((x0, top + h - 1, "└" + "─" * (w - 2) + "┘", FG, BG))
+            items.append((x0 + 1, top, (" System is busy" + ("  (TEST)" if test else "")).ljust(w - 2), BG, YEL))
+            items.append((left, top + 2, "%s is taking longer than expected to respond." % name, FG, BG))
+            items.append((left + 2, top + 4, "*  Press ", FG, BG))
+            items.append((left + 11, top + 4, "Esc", YEL, BG))
+            items.append((left + 15, top + 4, ("to end %s and return to Quill OS." % name) if not test
+                          else "to end this test.", FG, BG))
+            items.append((left + 2, top + 5, "*  Press ", FG, BG))
+            items.append((left + 11, top + 5, "any other key", YEL, BG))
+            items.append((left + 25, top + 5, "to keep waiting.", FG, BG))
+            if test:
+                items.append((left, top + 7, "TEST: nothing is really stopped. %s keeps running." % name, CY, BG))
+            else:
+                items.append((left, top + 7, "Your files are safe: only this program will be stopped.", CY, BG))
+            note = ("The disk is saved afterwards only with 'backup'." if test
+                    else "Task Manager shows the program as 'stopped' afterwards.")
+            items.append((left, top + 14, note[: w - 6], DIM, BG))
+        remaining = max(0.0, deadline - el)
+        items.append((left, top + 9, ("Waiting " + ("%.1f" % el).rjust(5) + " s").ljust(22) +
+                      ("Stops by itself in " + ("%.1f" % remaining).rjust(4) + " s").ljust(w - 28), DIM, BG))
+        items.append((left + 8, top + 9, ("%.1f" % el).rjust(5), YEL, BG))
+        bw = w - 8
+        filled = int(bw * min(1.0, el / max(0.1, deadline)))
+        items.append((left, top + 11, "█" * filled, YEL, BG))
+        items.append((left + filled, top + 11, "░" * (bw - filled), YEL, BG))
+        return items
+
+    def close_busy_box(self):
+        try:
+            import quill_ui
+            quill_ui.invalidate()
+            quill_ui.poll_keys()                    # throw away the key that answered the box
+        except Exception:
+            pass
+
+    # ---- test busy: a pretend hang, so the feature can be tried without a really slow program -------------------------
+    def run_busy_test(self, proc, clock, beat, tst, arm, st):
+        """Runs INSIDE the next call of the chosen app (so the real code path is used): waits `seconds`, calling the
+        heartbeat like a stuck interpreter would.  Esc or the deadline only end the pretend hang; nothing is stopped."""
+        secs = float(tst["seconds"])
+        clock["test"] = True
+        t_start = time.perf_counter()
+        clock["t"] = t_start
+        verdict = "the pretend hang ran its full %.0fs" % secs
+        while time.perf_counter() - t_start < secs:
+            time.sleep(0.02)
+            beat()
+            if proc.interp.interrupted:
+                proc.interp.interrupted = False
+                verdict = ("you pressed Esc: a real stop would have happened here"
+                           if clock["why"].startswith("stopped by you") else
+                           "the deadline passed: a real stop would have happened here")
+                break
+        took = time.perf_counter() - t_start
+        if clock["box"]:
+            self.close_busy_box()
+        if st["timer"] is not None:
+            st["timer"].cancel()
+        arm()
+        msg = "Busy test on %s finished after %.1fs: %s." % (proc.title or proc.name, took, verdict)
+        if tst.get("save"):
+            try:
+                self.vfs.sync(True)
+                msg += " The disk was saved (backup)."
+            except Exception as e:
+                msg += " Saving the disk failed: %s" % e
+        else:
+            msg += " Nothing was saved."
+        self.busy_test_result = msg
+
+    # ---- fullscreen / window / maximized (qscreen.py) ----------------------------------------------------------------
+    def screen_mode(self, mode="status"):
+        """fullscreen | window | max | toggle | status.  The change can take a second or two, so the calling app's safety stop is
+        paused meanwhile.  A successful change is remembered and used again at the next start."""
+        saved = (self.in_dialog, self.dialog_end)
+        self.in_dialog = True
+        try:
+            r = qscreen.set_mode(mode)
+        finally:
+            self.in_dialog = saved[0]
+            self.dialog_end = time.time()
+        if r.get("ok") and str(mode).lower() not in ("status", "", "debug"):
+            try:
+                self.cfg_set("screen_mode", r.get("mode", "window"))
+            except Exception:
+                pass
+        return r
+
+    def apply_saved_screen_mode(self):
+        try:
+            m = self.cfg_get("screen_mode", "window")
+            if m in ("full", "max"):
+                qscreen.set_mode(m)
+        except Exception as e:
+            qout.log_exception("restoring the screen mode", e)
+
+    def take_busy_test_result(self):
+        r, self.busy_test_result = self.busy_test_result, ""
+        return r or None
+
+    def test_busy(self, caller, target, seconds, save):
+        t = caller
+        key = str(target or "").strip()
+        if key.lower() in ("system", "task", "kernel"):          # pretend SYSTEM job (the small box with a progress bar)
+            try:
+                seconds = max(2.0, min(120.0, float(seconds)))
+            except (TypeError, ValueError):
+                seconds = 12.0
+            t0 = time.perf_counter()
+            with SystemTask(self, "Pretend system task (test)", test=True) as task:
+                names = ["Collecting files", "Locking with the password", "Writing", "Finishing"]
+                while time.perf_counter() - t0 < seconds:
+                    f = (time.perf_counter() - t0) / seconds
+                    task.step(f * 100, min(100, f * 100 + 25), names[min(3, int(f * 4))])
+                    time.sleep(0.05)
+            msg = "Busy test (system task) finished after %.1fs." % (time.perf_counter() - t0)
+            if save:
+                self.vfs.sync(True)
+                msg += " The disk was saved (backup)."
+            else:
+                msg += " Nothing was saved."
+            self.busy_test_result = msg
+            return {"ok": True, "name": "a system task", "pid": 0, "seconds": seconds, "done": True}
+        if key:
+            t = None
+            for p in self.procs.values():
+                if str(p.pid) == key or key.lower() in (str(p.name).lower(), str(p.title).lower()):
+                    t = p
+                    break
+            if t is None:
+                return {"ok": False, "error": "No running app called '%s'. Type  ps  to list them." % key}
+        if t.error:
+            return {"ok": False, "error": "%s has stopped working; pick another app." % (t.title or t.name)}
+        try:
+            seconds = float(seconds)
+        except (TypeError, ValueError):
+            seconds = 12.0
+        seconds = max(2.0, min(120.0, seconds))
+        t.test_busy = {"seconds": seconds, "save": bool(save)}
+        return {"ok": True, "name": str(t.title or t.name), "pid": t.pid, "seconds": seconds}
 
     def call(self, pid, fname, args, x=0, y=0, w=80, h=24):
         proc = self.procs.get(int(pid))
@@ -2015,6 +2343,7 @@ class Kernel:
             "app_poll": self.poll,
             "app_close": lambda pid: self.procs.pop(int(pid), None) and None,
             "sys_user": lambda: self.user,
+            "sys_screen": lambda mode="status": self.screen_mode(mode),
             "sys_set_user": self.set_user,
             "sys_has_password": lambda: self._has_pw(self.user),
             "sys_check_password": lambda pw: self._pw_ok(self.user, str(pw)),
@@ -2525,12 +2854,19 @@ class Kernel:
             return chk
         t = chk["target"]
         pw = actor_pw if chk["same"] else target_pw
-        with self.vfs.lock:
-            node = self.vfs.get(["home", t])
-            if node is None or node["t"] != "d":
-                return {"ok": False, "error": t + " has no home folder to back up."}
-            files = self._count_files(node)
-            text = qbackup.pack(node, t, pw)
+        with SystemTask(self, "Backing up the files of " + t) as task:
+            task.step(0, 8, "Collecting files")
+            with self.vfs.lock:
+                node = self.vfs.get(["home", t])
+                if node is None or node["t"] != "d":
+                    return {"ok": False, "error": t + " has no home folder to back up."}
+                files = self._count_files(node)
+                task.step(8, 80, "Locking the backup with the password")
+                text = qbackup.pack(node, t, pw)
+            task.step(80, 100, "Writing the backup file")
+            return self._backup_write(t, dest, text, files)
+
+    def _backup_write(self, t, dest, text, files):
         try:
             if str(dest).strip():
                 parts = norm(dest, "/")
@@ -2559,31 +2895,41 @@ class Kernel:
             text = self.vfs.read(parts)
         except QuillError as e:
             return {"ok": False, "error": e.msg}
-        try:
-            user, made, node = qbackup.unpack(text, backup_pw if backup_pw != "" else (actor_pw if chk["same"] else ""))
-        except qbackup.BackupError as e:
-            time.sleep(1.0)
-            return {"ok": False, "error": str(e)}
-        if user.lower() != t.lower():
-            return {"ok": False, "error": "This backup belongs to '" + user + "', not '" + t + "'."}
-        if not qbackup.node_ok(node):
-            return {"ok": False, "error": "This backup is damaged inside (it opened, but its data is not valid)."}
-        with self.vfs.lock:
-            old = self.vfs.get(["home", t])
-            old_size = len(json.dumps(old)) if old else 0
-            if self.vfs.used() - old_size + len(json.dumps(node)) > self.vfs.limit:
-                return {"ok": False, "error": qerrors.message("diskfull")}
-            self.vfs.root["c"]["home"]["c"][t] = node
-            node["m"] = now()
-            self.vfs.dirty = True
-        self.vfs.sync(True)
-        return {"ok": True, "name": t, "files": self._count_files(node), "made": made}
+        with SystemTask(self, "Restoring backup " + os.path.basename(src.replace("\\", "/"))) as task:
+            task.step(0, 55, "Opening the backup with the password")
+            try:
+                user, made, node = qbackup.unpack(text, backup_pw if backup_pw != "" else (actor_pw if chk["same"] else ""))
+            except qbackup.BackupError as e:
+                time.sleep(1.0)
+                return {"ok": False, "error": str(e)}
+            if user.lower() != t.lower():
+                return {"ok": False, "error": "This backup belongs to '" + user + "', not '" + t + "'."}
+            task.step(55, 70, "Checking the data")
+            if not qbackup.node_ok(node):
+                return {"ok": False, "error": "This backup is damaged inside (it opened, but its data is not valid)."}
+            task.step(70, 88, "Replacing the files")
+            with self.vfs.lock:
+                old = self.vfs.get(["home", t])
+                old_size = len(json.dumps(old)) if old else 0
+                if self.vfs.used() - old_size + len(json.dumps(node)) > self.vfs.limit:
+                    return {"ok": False, "error": qerrors.message("diskfull")}
+                self.vfs.root["c"]["home"]["c"][t] = node
+                node["m"] = now()
+                self.vfs.dirty = True
+            task.step(88, 100, "Saving the disk")
+            self.vfs.sync(True)
+            return {"ok": True, "name": t, "files": self._count_files(node), "made": made}
 
     def acct_wipe(self, target, actor_pw=""):
         chk = self._data_gate("wipe", target, actor_pw)
         if not chk["ok"]:
             return chk
         t = chk["target"]
+        with SystemTask(self, "Wiping the files of " + t) as task:
+            task.step(0, 60, "Removing the files")
+            return self._wipe_account(t, chk, task)
+
+    def _wipe_account(self, t, chk, task):
         with self.vfs.lock:
             old = self.vfs.get(["home", t])
             files = self._count_files(old) if old else 0
@@ -2591,6 +2937,7 @@ class Kernel:
             fresh["c"]["readme.txt"] = {"t": "f", "m": now(), "d": "Welcome to Quill OS, " + t + "!\n\nThis is your home folder. It was wiped, so it is empty again.\n"}
             self.vfs.root["c"].setdefault("home", new_dir())["c"][t] = fresh
             self.vfs.dirty = True
+        task.step(60, 100, "Saving the disk")
         self.vfs.sync(True)
         return {"ok": True, "name": t, "files": files, "self": chk["same"]}
 
@@ -2621,7 +2968,8 @@ class Kernel:
         if not self._pw_ok(self.user, actor_pw):
             return {"ok": False, "error": "Wrong password for " + self.user + "."}
         img = self.vfs.image
-        with self.vfs.lock:
+        with SystemTask(self, "Wiping the whole disk") as task, self.vfs.lock:
+            task.step(0, 90, "Overwriting the old data")
             self.vfs.root = new_dir()
             for d in ("home", "apps", "systemconfig", "tmp"):
                 self.vfs.root["c"][d] = new_dir()

@@ -3,6 +3,7 @@
 # group: SYSTEM
 # version: 1.0
 # size: 100x33
+# mouse: drag
 # desc: The command line (home screen) - type Help
 
 let lines = []
@@ -31,7 +32,7 @@ let ac_w = 0
 let ac_n = 0
 let appnames = []
 let head = []             # the first lines of the screen: they stay at the top after  clear
-let CMDS = ["adduser", "apps", "backup", "backups", "beep", "cat", "cd", "clear", "cls", "comp", "compose", "composer", "copy", "cp", "cpu", "date", "del", "deluser", "df", "dir", "echo", "ed", "edit", "eject", "exec", "export", "files", "find", "fps", "grant", "help", "history", "import", "install", "kernel", "keys", "kill", "lock", "logout", "ls", "media", "memory", "mkdir", "model", "models", "mount", "move", "mute", "mv", "passwd", "phys", "physics", "play", "ps", "publish", "pwd", "reboot", "resetchars", "restore", "resetsound", "restart", "revoke", "rm", "run", "shortcuts", "shutdown", "sound", "sprite", "sprites", "start", "test", "testerror", "testsound", "theme", "touch", "tree", "type", "umount", "uninstall", "unmount", "uptime", "users", "ver", "volume", "whoami", "wipe", "wipedisk"]
+let CMDS = ["adduser", "apps", "backup", "backups", "beep", "cat", "cd", "clear", "cls", "comp", "compose", "composer", "copy", "cp", "cpu", "date", "del", "deluser", "df", "dir", "echo", "ed", "edit", "eject", "exec", "export", "files", "find", "fps", "fs", "fullscreen", "grant", "help", "history", "import", "install", "kernel", "keys", "kill", "lock", "logout", "ls", "media", "memory", "mkdir", "model", "models", "mount", "move", "mute", "mv", "passwd", "phys", "physics", "play", "ps", "publish", "pwd", "reboot", "resetchars", "restore", "resetsound", "restart", "revoke", "rm", "run", "screen", "shortcuts", "shutdown", "sound", "sprite", "sprites", "start", "test", "testerror", "testsound", "theme", "touch", "tree", "type", "umount", "uninstall", "unmount", "uptime", "users", "ver", "volume", "whoami", "win", "window", "wipe", "wipedisk"]
 let keymodal = ""         # a new recovery key that must be copied before this window can be used again
 let kcopied = false
 let knote = ""
@@ -39,6 +40,7 @@ let kx = 0
 let ky = 0
 let kw = 0
 let view_first = 0
+let sel = nil             # mouse selection: {"a": [line, col], "b": [line, col], "down": true while the button is held, "moved": true once dragged}
 let job = nil             # a task that takes a while, run in small steps with a progress window: see job_start
 let kbx = 0               # where the buttons of the key window are (set when it is drawn)
 let kby = 0
@@ -124,6 +126,7 @@ fn wrap_into(part, kind, link) {
 }
 
 fn rewrap() {
+    sel = nil
     lines = []
     for e in store { wrap_into(e[0], e[1], e[2]) }
     wrap_done = wrap_w
@@ -204,6 +207,87 @@ fn clear_screen() {
     rewrap()
     scroll = 0
     scroll_t = 0
+}
+
+# ---------------------------------------------------------------- mouse selection (drag to highlight, Ctrl+C copies) ------
+fn cell_at(ev) {
+    if len(lines) == 0 { return [0, 0] }
+    let idx = max(0, min(len(lines) - 1, view_first + ev["y"]))
+    let col = max(0, min(len(lines[idx][0]), ev["x"] - 1))
+    return [idx, col]
+}
+
+fn sel_ends() {
+    let a = sel["a"]
+    let b = sel["b"]
+    if a[0] > b[0] or (a[0] == b[0] and a[1] > b[1]) { return [b, a] }
+    return [a, b]
+}
+
+# the part of line i that is highlighted: [from, to) or nil
+fn sel_span(i) {
+    if sel == nil or not sel["moved"] { return nil }
+    let e = sel_ends()
+    if i < e[0][0] or i > e[1][0] { return nil }
+    let n = len(lines[i][0])
+    let c0 = 0
+    let c1 = n
+    if i == e[0][0] { c0 = e[0][1] }
+    if i == e[1][0] { c1 = e[1][1] }
+    if c1 <= c0 { return nil }
+    return [c0, c1]
+}
+
+fn rtrim(t) {
+    let n = len(t)
+    while n > 0 and slice(t, n - 1, n) == " " { n = n - 1 }
+    return slice(t, 0, n)
+}
+
+fn sel_text() {
+    if sel == nil or not sel["moved"] { return "" }
+    let e = sel_ends()
+    let rows = []
+    let i = e[0][0]
+    while i <= e[1][0] and i < len(lines) {
+        let sp = sel_span(i)
+        let t = ""
+        if sp != nil { t = slice(lines[i][0], sp[0], sp[1]) }
+        push(rows, rtrim(t))
+        i = i + 1
+    }
+    return join(rows, "\n")
+}
+
+fn copy_selection() {
+    let text = sel_text()
+    sel = nil
+    if text == "" { return nil }
+    if os_clip_set(text) { os_notify("Copied " + str(len(text)) + " characters") }
+    else { os_notify("The clipboard is not reachable") }
+}
+
+fn sel_mouse(ev) {
+    let ty = ev["type"]
+    if ty == "click" {
+        let c = cell_at(ev)
+        sel = {"a": c, "b": c, "down": true, "moved": false}
+    }
+    else if ty == "drag" and sel != nil and sel["down"] {
+        let c = cell_at(ev)
+        sel["b"] = c
+        if c[0] != sel["a"][0] or c[1] != sel["a"][1] { sel["moved"] = true }
+        if ev["y"] < 0 { scroll_to(scroll_t + 1) }
+        else if ev["y"] >= view_avail { scroll_to(scroll_t - 1) }
+    }
+    else if ty == "release" and sel != nil and sel["down"] {
+        sel["down"] = false
+        if not sel["moved"] {                                  # a plain click (no drag): follow the link on that line
+            let idx = sel["a"][0]
+            sel = nil
+            if idx >= 0 and idx < len(lines) and len(lines[idx]) > 2 and lines[idx][2] != nil { follow(lines[idx][2]) }
+        }
+    }
 }
 
 # ---------------------------------------------------------------- smooth scrolling ------
@@ -419,7 +503,8 @@ fn help_sections() {
         ["data", "BACKUPS AND DATA", [
             ["Backup [user] [file]", "save an account's files in a locked file  (backup help: who may do what)"],
             ["Restore <file> [user]", "bring a backup back"],
-            ["Backups", "list the backups"],
+            ["Backups [count|all] [user]", "list the newest backups (default 10) from /backups"],
+            ["Fullscreen (FS)  Window (Win) [max]  Screen", "fullscreen / normal window / maximized (F11 toggles; remembered)"],
             ["Wipe [user]", "erase an account's files"],
             ["WipeDisk", "erase the whole disk (System only)"]]],
         ["security", "SECURITY AND SESSION", [
@@ -931,14 +1016,83 @@ fn c_restore(a) {
     data_start("restore", t, src)
 }
 
+# backups                 the 10 newest backup files in /backups      backups 25   the 25 newest      backups all   every one
+# backups <user>          only that account's backups (can be combined:  backups bob 5)
+fn backup_when(name) {
+    let parts = split(name, "-")
+    if len(parts) < 3 { return "?" }
+    let d = parts[len(parts) - 2]
+    let t = slice(parts[len(parts) - 1], 0, 6)
+    if len(d) != 8 or len(t) != 6 { return "?" }
+    return slice(d, 0, 4) + "-" + slice(d, 4, 6) + "-" + slice(d, 6, 8) + " " + slice(t, 0, 2) + ":" + slice(t, 2, 4) + ":" + slice(t, 4, 6)
+}
+
 fn c_backups(a) {
-    if not fs_exists("/backups") { out("There are no backups yet. Make one with:  backup", "dim") return nil }
-    let n = 0
-    for f in fs_list("/backups") {
-        out("  /backups/" + f, "plain")
-        n = n + 1
+    let limit = 10
+    let who = ""
+    for w in a {
+        if lower(w) == "all" { limit = 100000 }
+        else {
+            let r = os_try(num, [w])
+            if r["ok"] and r["value"] >= 1 { limit = floor(r["value"]) } else { who = lower(w) }
+        }
     }
-    if n == 0 { out("There are no backups yet. Make one with:  backup", "dim") }
+    let none = "There are no backups yet. Make one with:  backup"
+    if not fs_exists("/backups") { out(none, "dim") return nil }
+    let rows = []
+    for f in fs_list("/backups") {
+        let nm = f
+        if len(nm) > 4 and slice(nm, len(nm) - 4) == ".qbk" {
+            let st = os_try(fs_stat, ["/backups/" + nm])
+            let mt = 0
+            let sz = 0
+            if st["ok"] and st["value"] != nil { mt = st["value"]["mtime"] sz = st["value"]["size"] }
+            if who == "" or str_find(lower(nm), who + "-") == 0 { push(rows, [nm, mt, sz]) }
+        }
+    }
+    if len(rows) == 0 {
+        if who == "" { out(none, "dim") } else { out("No backups found for '" + who + "'.", "dim") }
+        return nil
+    }
+    let sorted_rows = reverse(sort(rows, fn(r) { return backup_when(r[0]) + "|" + str(r[1]) }))
+    out("MOST RECENT BACKUPS  (newest first)", "ok")
+    out(str_pad("  WHEN", 22) + str_pad("SIZE", 10) + "FILE", "dim")
+    let shown = 0
+    for r in sorted_rows {
+        if shown < limit {
+            out("  " + str_pad(backup_when(r[0]), 20) + str_pad(size_text(r[2]), 10) + "/backups/" + r[0], "plain")
+            shown = shown + 1
+        }
+    }
+    let more = len(rows) - shown
+    if more > 0 { out("  ... and " + str(more) + " older.  backups all  shows every one.", "dim") }
+    else { out("  " + str(len(rows)) + " backup file(s).  Restore one with:  restore /backups/<file>", "dim") }
+}
+
+# fullscreen            real console fullscreen        window         back to a normal window
+# window max            maximized window               screen [full|window|max|toggle|status]
+fn c_screen(a) {
+    let mode = "help"
+    if len(a) > 0 { mode = lower(a[0]) }
+    if mode == "fs" { mode = "full" }
+    if mode == "win" { mode = "window" }
+    if mode == "window" and len(a) > 1 and lower(a[1]) == "max" { mode = "max" }
+    if mode == "help" or mode == "?" {
+        out("SCREEN - fullscreen or window (F11 also toggles)", "ok")
+        out("  fullscreen   (fs)   real fullscreen (only in Quill OS's own console window)", "plain")
+        out("  window       (win)  back to a normal window         window max    a maximized window", "plain")
+        out("  screen full|window|max|toggle|status    the same, in one command", "plain")
+        out("  screen fit          tidy the window now (scrollbars after dragging an edge): same as running window again", "plain")
+        out("  screen debug        facts about the console window (for bug reports)", "plain")
+        out("The choice is remembered for the next start.", "dim")
+        return nil
+    }
+    let r = os_screen(mode)
+    if not r["ok"] { out(r["error"], "warn") return nil }
+    let name = {"full": "Fullscreen", "window": "Window mode", "max": "Maximized window"}[r["mode"]]
+    out(name + ": " + str(r["cols"]) + " columns x " + str(r["rows"]) + " rows.", "ok")
+    if r["note"] != "" { out(r["note"], "dim") }
+    if has(r, "debug") { for d in r["debug"] { out("  " + d, "plain") } }
 }
 
 fn c_wipe(a) {
@@ -1142,6 +1296,7 @@ fn c_test(a) {
         out("TEST COMMANDS - try out system features", "ok")
         out("  test loadingbar            the progress window used for long tasks", "plain")
         out("  test kernelpanic [kind]    crash the system on purpose (administrators only)", "plain")
+        out("  test busy [app] [secs] [backup]   pretend an app hangs, to see the BUSY tag and the System is busy box", "plain")
         out("  test chars                 check and show every character and font Quill OS uses", "plain")
         out("  test error [name]          show an error message (corrupted, encrypted, diskfull ...)", "plain")
         out("  testsound <name>           play a system sound (testsound ok, testsound error ...)", "plain")
@@ -1154,6 +1309,7 @@ fn c_test(a) {
     while i < len(a) { push(rest, a[i]) i = i + 1 }
     if w == "loadingbar" or w == "loading" or w == "progress" { job_start("demo", "Loading bar test", {"t0": os_clock(), "frames": 0}) }
     else if w == "kernelpanic" or w == "panic" { c_test_panic(rest) }
+    else if w == "busy" or w == "hang" { c_test_busy(rest) }
     else if w == "chars" or w == "characters" { c_test_chars(rest) }
     else if w == "sound" { c_testsound(rest) }
     else if w == "error" or w == "errors" { c_test_error(rest) }
@@ -1293,6 +1449,44 @@ fn demo_work() {
     }
     job["pct"] = pct
     job["detail"] = steps[min(4, floor(pct / 20))] + " ..."
+}
+
+# test busy                  hangs THIS Terminal for 12 s     test busy 30        for 30 s
+# test busy <name> or #<pid>  hangs another open app (type ps to see them)
+# test busy ... backup        also saves the disk when the test ends (a test saves nothing otherwise)
+fn c_test_busy(a) {
+    let target = ""
+    let secs = 12
+    let save = false
+    let help = false
+    for w in a {
+        let lw = lower(w)
+        if lw == "backup" or lw == "save" { save = true }
+        else if lw == "help" or lw == "?" { help = true }
+        else if slice(w, 0, 1) == "#" { target = slice(w, 1) }
+        else {
+            let t = w
+            if len(t) > 1 and slice(t, len(t) - 1) == "s" { t = slice(t, 0, len(t) - 1) }
+            let r = os_try(num, [t])
+            if r["ok"] { secs = r["value"] } else { target = w }
+        }
+    }
+    if help {
+        out("TEST BUSY - pretend an app is stuck, to see the BUSY tag and the 'System is busy' box", "ok")
+        out("  test busy                  hang this Terminal for 12 seconds", "plain")
+        out("  test busy 30               ... for 30 seconds (2 to 120)", "plain")
+        out("  test busy system           a pretend SYSTEM job (the small box with a progress bar, as when restoring a backup)", "plain")
+        out("  test busy <name>           hang another open app instead (type ps to list them); #<pid> works too", "plain")
+        out("  test busy ... backup       save the disk when the test ends (a test saves nothing otherwise)", "plain")
+        out("The tag shows after 0.5 s, the box after 1.5 s. Esc or the 10 s deadline end the test; no app is really stopped.", "dim")
+        return nil
+    }
+    let r = os_test_busy(target, secs, save)
+    if not r["ok"] { out(r["error"], "err") return nil }
+    if has(r, "done") { return nil }
+    out("Busy test armed on " + r["name"] + " (pid " + str(r["pid"]) + "), " + str(r["seconds"]) + " s. It starts on that app's next move - the whole screen will freeze on purpose.", "ok")
+    if save { out("The disk will be saved when the test ends.", "dim") }
+    else { out("Nothing will be saved.", "dim") }
 }
 
 fn c_test_panic(a) {
@@ -1562,6 +1756,8 @@ fn usb_notice(ev) {
 }
 
 fn tick() {
+    let bt = os_test_busy_result()
+    if bt != nil { out(bt, "ok") }
     scroll_step()
     if job != nil { job_step() return nil }
     if keymodal == "" { show_key() }
@@ -1787,6 +1983,7 @@ fn shortcut_sections() {
             ["Ctrl+Q", "Logout / Reboot / Shutdown buttons (each one asks you to confirm first)"],
             ["Ctrl+T", "inside an app: a Terminal on the right-hand side. Ctrl+T or Esc closes it"],
             ["F10", "lock the session (only your own password unlocks it)"],
+            ["F11", "fullscreen / window (also the commands  fullscreen  and  window)"],
             ["F12", "close the current app (the Terminal itself stays open)"],
             ["Esc", "cancel a running task or an unfinished command"]]],
         ["terminal", "THE TERMINAL", [
@@ -1794,7 +1991,8 @@ fn shortcut_sections() {
             ["Tab", "open Auto Complete (then Up/Down, Enter)"],
             ["PgUp / PgDn", "scroll"],
             ["Ctrl+L", "clear the screen"],
-            ["Ctrl+C   Ctrl+V", "cancel the line / paste"],
+            ["Drag the mouse", "highlight text (a plain click still opens a listed name)"],
+            ["Ctrl+C   Ctrl+V", "copy the highlighted text (nothing highlighted: cancel the line) / paste"],
             ["", "Short names that open apps:  ed  comp  composer  compose  physics  phys  site  webdev  sprite  model  files  hexcolor"]]],
         ["editor", "THE EDITOR", [
             ["Ctrl+S   Ctrl+P", "save / save as"],
@@ -2026,6 +2224,9 @@ fn run_line(line) {
     else if cmd == "backup" { c_backup(rest) }
     else if cmd == "restore" { c_restore(rest) }
     else if cmd == "backups" { c_backups(rest) }
+    else if cmd == "fullscreen" or cmd == "fs" { c_screen(["full"]) }
+    else if cmd == "window" or cmd == "win" { c_screen(["window"] + rest) }
+    else if cmd == "screen" { c_screen(rest) }
     else if cmd == "wipe" { c_wipe(rest) }
     else if cmd == "wipedisk" { c_wipedisk(rest) }
     else if cmd == "grant" { c_grant(rest) }
@@ -2336,12 +2537,19 @@ fn event(ev) {
             if pick >= 0 and pick < len(acl) { ac_accept(acl[pick]) }
             return nil
         }
-        let idx = view_first + ev["y"]
-        if idx >= 0 and idx < len(lines) and len(lines[idx]) > 2 and lines[idx][2] != nil { follow(lines[idx][2]) }
+        sel_mouse(ev)
+        return nil
+    }
+    if ev["type"] == "drag" or ev["type"] == "release" {
+        sel_mouse(ev)
         return nil
     }
     if ev["type"] != "key" { return nil }
     let k = ev["key"]
+    if sel != nil {
+        if k == "ctrl-c" and not sel["down"] { copy_selection() return nil }
+        sel = nil                                                  # any other key drops the highlight
+    }
     let acl = ac_calc()
     if ac_focus {
         if len(acl) == 0 { ac_focus = false }
@@ -2464,6 +2672,8 @@ fn draw() {
     let i = start
     while i < end {
         win_text(1, y, lines[i][0], kind_color(t, lines[i][1]), t["panel"])
+        let sp = sel_span(i)
+        if sp != nil { win_text(1 + sp[0], y, slice(lines[i][0], sp[0], sp[1]), t["selfg"], t["sel"]) }
         y = y + 1
         i = i + 1
     }

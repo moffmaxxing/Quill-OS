@@ -431,12 +431,17 @@ def type_of(v):
 MAX_DEPTH = 2500
 
 
+HEARTBEAT_EVERY = 2000      # statements between two heartbeat calls (cheap: one counter per statement)
+
+
 class Interpreter:
     def __init__(self):
         self.globals = Env()
         self.line = None
         self.depth = 0
         self.interrupted = False   # set by the shell's Ctrl+C handler
+        self.heartbeat = None      # optional callback, called every HEARTBEAT_EVERY statements (the kernel's "busy" tag)
+        self.ticks = 0
         self.install_builtins()
 
     # --- builtins -----------------------------------------------------------
@@ -524,6 +529,11 @@ class Interpreter:
     def exec(self, n, env):
         self.line = n[1]
         self.check_interrupt()
+        if self.heartbeat is not None:
+            self.ticks += 1
+            if self.ticks >= HEARTBEAT_EVERY:
+                self.ticks = 0
+                self.heartbeat()
         getattr(self, "x_" + n[0])(n, env)
 
     def check_interrupt(self):

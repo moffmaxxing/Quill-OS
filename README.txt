@@ -331,6 +331,49 @@ A new app, Paint (Start menu, or type  Paint  in the terminal).  Draw with the m
 * The mouse now reports dragging and button release to apps that ask for it (a line  # mouse: drag  at the top of the app).
 
 
+NEW IN 5.4
+  * BUSY tag: when an app keeps Quill OS waiting for more than half a second (a slow program, a heavy
+    scene), a yellow "BUSY 1.2s" tag with a small spinner appears at the right end of the top bar and
+    counts up while the app works. It disappears by itself as soon as the app answers.
+  * SYSTEM IS BUSY box: after 1.5 s the whole screen turns into a blue "System is busy" box (like the
+    old Windows 9x one). Esc ends the stuck program and returns to Quill OS; any other key keeps waiting
+    (a fresh 10 s). With no key at all the program is stopped by itself after 10 s. Your files are safe:
+    only that program is stopped, the disk is saved, and Task Manager shows it as 'stopped'.
+  * SLOW SYSTEM JOBS: backing up, restoring, wiping an account and wiping the disk show a small labelled
+    "System is busy" box with the step it is on ("Locking the backup with the password" ...) and a
+    progress bar once they take longer than half a second. They can not be cancelled (stopping half-way
+    could damage data) and the app that asked is not stopped for taking long.
+  * Both are drawn from inside the running program (the interpreter checks in every ~2000 statements),
+    so they appear even while the app is stuck. Waiting in the file picker does not count as busy.
+  * Limit: one single long built-in call (for example a huge file operation) cannot show anything until it
+    returns, because nothing is running in between; the old 3 s safety stop still covers that case.
+  * TEST COMMAND:  test busy [app|system] [seconds] [backup]
+        test busy             pretend the Terminal itself hangs for 12 s
+        test busy 30          ... for 30 s (2 to 120)
+        test busy chess       pretend another open app hangs (name, or #pid; type ps to list them)
+        test busy system      pretend a SYSTEM job (the small box with a progress bar)
+        test busy ... backup  also save the disk when the test ends
+    A test uses the real tag and boxes (labelled TEST). Esc or the deadline only end the pretend hang -
+    no app is stopped, and NOTHING is saved unless you add the word backup.
+    The Terminal prints how the test ended. test busy help  shows this list.
+  * FULLSCREEN: type  fullscreen  to put Quill OS into real console fullscreen (like Alt+Enter), window  to go back to a
+    normal window, and  window max  for a maximized window. F11 toggles fullscreen / window. The Terminal says the new size
+    (for example 240 columns x 63 rows) and everything redraws to fit. The choice is remembered for the next start.
+    Short forms: FS = fullscreen, Win = window (Win max too). Typing  screen  on its own lists the options, including
+    screen fit  (tidy the window) and  screen debug  (facts for bug reports).
+    It works in the window Quill OS opens for itself (QuillOS.exe or launch.bat). A copy running inside Windows Terminal
+    can not be resized by Quill OS: the command says so, and Windows Terminal's own F11 does the job there.
+    (Found with screenprobe.py: the old borderless method does not work on a console window, real fullscreen does.)
+    The console's scrollback buffer is cut down to the window size after every mode change, so there are no scrollbars.
+    If you drag the window edge and scrollbars come back, type  screen fit  (or run  window  again) to tidy it.
+    screen debug  prints facts about the console window for bug reports.
+  * BACKUPS command: Backups now lists the newest backup files in /backups first, with date, size and
+    name. Backups 25 shows 25, Backups all shows every one, Backups bob shows one account's.
+  * TERMINAL TEXT SELECTION: drag with the mouse to highlight text in the Terminal (the drag can go up
+    or down past the edge to scroll), then press Ctrl+C to copy it to the clipboard. Any other key drops
+    the highlight. A plain click on a listed name still opens it. With nothing highlighted Ctrl+C
+    cancels the line as before.
+
 NEW IN 5.3
 ----------
   - COMPILER (type  comp;  in the Editor press ALT C on a .q program): modelled after the TempleOS compiler. It prints the
